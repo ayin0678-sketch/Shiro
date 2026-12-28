@@ -2,7 +2,7 @@
 
 import clsx from 'clsx'
 import type { FormEvent } from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 export interface MusicTrack {
   id: string
@@ -10,9 +10,68 @@ export interface MusicTrack {
   artist: string
   url: string
   cover: string
+  lrc?: string
+  isLive?: boolean
 }
 
-const DEFAULT_TRACKS: MusicTrack[] = [
+type PlayMode = 'list' | 'single' | 'shuffle'
+type MetingServer = 'netease' | 'tencent' | 'kugou' | 'kuwo'
+
+interface SourcePreset {
+  id: string
+  label: string
+  kind: 'meting' | 'radio' | 'local'
+  server?: MetingServer
+  playlistId?: string
+}
+
+const METING_MIRRORS = [
+  'https://api.injahow.cn/meting/',
+  'https://api.qijieya.cn/meting/',
+]
+
+const SOURCE_PRESETS: SourcePreset[] = [
+  {
+    id: 'netease-acg',
+    label: '网易云·ACG',
+    kind: 'meting',
+    server: 'netease',
+    playlistId: '71385702',
+  },
+  {
+    id: 'netease-hot',
+    label: '网易云·热歌',
+    kind: 'meting',
+    server: 'netease',
+    playlistId: '3778678',
+  },
+  {
+    id: 'netease-pure',
+    label: '网易云·轻音乐',
+    kind: 'meting',
+    server: 'netease',
+    playlistId: '26467411',
+  },
+  {
+    id: 'qq-pop',
+    label: 'QQ音乐·流行',
+    kind: 'meting',
+    server: 'tencent',
+    playlistId: '7713574197',
+  },
+  {
+    id: 'global-radio',
+    label: '24h 国际电台',
+    kind: 'radio',
+  },
+  {
+    id: 'local-lofi',
+    label: '本地轻音乐',
+    kind: 'local',
+  },
+]
+
+const LOCAL_TRACKS: MusicTrack[] = [
   {
     id: 'starlight-lake',
     title: '星光湖畔',
@@ -36,11 +95,80 @@ const DEFAULT_TRACKS: MusicTrack[] = [
   },
 ]
 
-type PlayMode = 'list' | 'single' | 'shuffle'
+const RADIO_TRACKS: MusicTrack[] = [
+  {
+    id: 'somafm-groovesalad',
+    title: 'Groove Salad (Chill & Ambient)',
+    artist: 'SomaFM 24h Live',
+    url: 'https://ice2.somafm.com/groovesalad-128-mp3',
+    cover: '/wallpapers/thumb-1.jpg',
+    isLive: true,
+  },
+  {
+    id: 'somafm-lush',
+    title: 'Lush (Dreamy Vocals)',
+    artist: 'SomaFM 24h Live',
+    url: 'https://ice2.somafm.com/lush-128-mp3',
+    cover: '/wallpapers/thumb-2.jpg',
+    isLive: true,
+  },
+  {
+    id: 'somafm-spacestation',
+    title: 'Space Station (Mid-Tempo Space)',
+    artist: 'SomaFM 24h Live',
+    url: 'https://ice2.somafm.com/spacestation-128-mp3',
+    cover: '/wallpapers/thumb-3.jpg',
+    isLive: true,
+  },
+  {
+    id: 'somafm-dronezone',
+    title: 'Drone Zone (Deep Focus)',
+    artist: 'SomaFM 24h Live',
+    url: 'https://ice2.somafm.com/dronezone-128-mp3',
+    cover: '/wallpapers/thumb-4.jpg',
+    isLive: true,
+  },
+]
 
-const CUSTOM_TRACKS_KEY = 'ayin-music-custom-tracks'
+const CUSTOM_TRACKS_KEY = 'ayin-music-custom-tracks-v2'
 const FAVORITES_KEY = 'ayin-music-favorites'
 const VOLUME_KEY = 'ayin-music-volume'
+const SOURCE_KEY = 'ayin-music-active-source-v2'
+
+interface LyricLine {
+  time: number
+  text: string
+}
+
+function parseLrc(raw: string): LyricLine[] {
+  const lines: LyricLine[] = []
+  const regex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g
+  for (const row of raw.split(/\r?\n/)) {
+    const matches = [...row.matchAll(regex)]
+    if (matches.length === 0) continue
+    const text = row.replace(regex, '').trim()
+    if (!text) continue
+    for (const m of matches) {
+      const min = Number(m[1])
+      const sec = Number(m[2])
+      const ms = m[3] ? Number(m[3].padEnd(3, '0')) : 0
+      lines.push({ time: min * 60 + sec + ms / 1000, text })
+    }
+  }
+  return lines.sort((a, b) => a.time - b.time)
+}
+
+function extractPlaylistId(input: string): string {
+  const trimmed = input.trim()
+  if (!trimmed) return ''
+  const idParam = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/)
+  if (idParam) return idParam[1]
+  const qqPath = trimmed.match(/playlist\/(\d+)/)
+  if (qqPath) return qqPath[1]
+  const digits = trimmed.match(/(\d{5,})/)
+  if (digits) return digits[1]
+  return trimmed
+}
 
 function formatTime(seconds: number) {
   if (!Number.isFinite(seconds) || seconds < 0) return '0:00'
@@ -49,11 +177,46 @@ function formatTime(seconds: number) {
   return `${m}:${String(s).padStart(2, '0')}`
 }
 
+async function fetchMetingPlaylist(
+  server: MetingServer,
+  playlistId: string,
+): Promise<MusicTrack[]> {
+  let lastError: unknown = null
+  for (const base of METING_MIRRORS) {
+    try {
+      const url = `${base}?server=${encodeURIComponent(server)}&type=playlist&id=${encodeURIComponent(playlistId)}`
+      const res = await fetch(url)
+      if (!res.ok) continue
+      const data = await res.json()
+      if (!Array.isArray(data) || data.length === 0) continue
+      return data
+        .filter((item) => item && item.url && item.name)
+        .slice(0, 120)
+        .map((item, idx) => ({
+          id: `${server}-${playlistId}-${idx}-${item.name}`,
+          title: String(item.name),
+          artist: String(item.artist || '未知歌手'),
+          url: String(item.url),
+          cover: String(item.pic || '/wallpapers/thumb-1.jpg'),
+          lrc: item.lrc ? String(item.lrc) : undefined,
+        }))
+    } catch (err) {
+      lastError = err
+    }
+  }
+  throw lastError || new Error('歌单加载失败')
+}
+
 export const FloatingMusicPlayer = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null)
-  const [tracks, setTracks] = useState<MusicTrack[]>(DEFAULT_TRACKS)
+  const errorSkipCountRef = useRef(0)
+
+  const [activeSourceId, setActiveSourceId] = useState('netease-acg')
+  const [tracks, setTracks] = useState<MusicTrack[]>(LOCAL_TRACKS)
+  const [customTracks, setCustomTracks] = useState<MusicTrack[]>([])
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isPlaying, setIsPlaying] = useState(false)
+  const [loadingSource, setLoadingSource] = useState(false)
   const [playMode, setPlayMode] = useState<PlayMode>('list')
   const [volume, setVolume] = useState(0.45)
   const [currentTime, setCurrentTime] = useState(0)
@@ -62,12 +225,89 @@ export const FloatingMusicPlayer = () => {
   const [collapsed, setCollapsed] = useState(false)
   const [favorites, setFavorites] = useState<string[]>([])
   const [errorMsg, setErrorMsg] = useState('')
-  const [addingTrack, setAddingTrack] = useState(false)
+  const [searchTerm, setSearchTerm] = useState('')
+
+  // Lyrics state
+  const [lyrics, setLyrics] = useState<LyricLine[]>([])
+  const [showLyrics, setShowLyrics] = useState(true)
+
+  // Import panel state
+  const [importMode, setImportMode] = useState<'none' | 'playlist' | 'url'>(
+    'none',
+  )
+  const [importServer, setImportServer] = useState<MetingServer>('netease')
+  const [importIdInput, setImportIdInput] = useState('')
   const [newTitle, setNewTitle] = useState('')
   const [newArtist, setNewArtist] = useState('')
   const [newUrl, setNewUrl] = useState('')
 
-  const currentTrack = tracks[currentIndex] || tracks[0]
+  const allTracks = useMemo(
+    () => (customTracks.length > 0 ? [...tracks, ...customTracks] : tracks),
+    [tracks, customTracks],
+  )
+  const currentTrack = allTracks[currentIndex] || allTracks[0]
+
+  const filteredTracks = useMemo(() => {
+    const q = searchTerm.trim().toLowerCase()
+    if (!q) return allTracks.map((track, idx) => ({ track, idx }))
+    return allTracks
+      .map((track, idx) => ({ track, idx }))
+      .filter(
+        ({ track }) =>
+          track.title.toLowerCase().includes(q) ||
+          track.artist.toLowerCase().includes(q),
+      )
+  }, [allTracks, searchTerm])
+
+  const currentLyricLine = useMemo(() => {
+    if (!lyrics.length) return ''
+    let active = ''
+    for (let i = 0; i < lyrics.length; i += 1) {
+      if (lyrics[i].time <= currentTime + 0.2) active = lyrics[i].text
+      else break
+    }
+    return active
+  }, [lyrics, currentTime])
+
+  const loadPresetSource = async (
+    presetId: string,
+    customServer?: MetingServer,
+    customPlaylistId?: string,
+  ) => {
+    setErrorMsg('')
+    setActiveSourceId(presetId)
+    setCurrentIndex(0)
+    try {
+      localStorage.setItem(
+        SOURCE_KEY,
+        JSON.stringify({ presetId, customServer, customPlaylistId }),
+      )
+    } catch {}
+
+    if (presetId === 'local-lofi') {
+      setTracks(LOCAL_TRACKS)
+      return
+    }
+    if (presetId === 'global-radio') {
+      setTracks(RADIO_TRACKS)
+      return
+    }
+
+    const preset = SOURCE_PRESETS.find((p) => p.id === presetId)
+    const server = customServer || preset?.server || 'netease'
+    const playlistId = customPlaylistId || preset?.playlistId || '71385702'
+
+    setLoadingSource(true)
+    try {
+      const list = await fetchMetingPlaylist(server, playlistId)
+      setTracks(list)
+    } catch {
+      setErrorMsg('当前在线音源暂不可用，已切换本地轻音乐兜底')
+      setTracks(LOCAL_TRACKS)
+    } finally {
+      setLoadingSource(false)
+    }
+  }
 
   useEffect(() => {
     try {
@@ -80,11 +320,37 @@ export const FloatingMusicPlayer = () => {
       const savedCustom = JSON.parse(
         localStorage.getItem(CUSTOM_TRACKS_KEY) || '[]',
       )
-      if (Array.isArray(savedCustom) && savedCustom.length > 0) {
-        setTracks([...DEFAULT_TRACKS, ...savedCustom])
+      if (Array.isArray(savedCustom)) setCustomTracks(savedCustom)
+
+      const savedSrc = JSON.parse(localStorage.getItem(SOURCE_KEY) || 'null')
+      if (savedSrc?.presetId) {
+        void loadPresetSource(
+          savedSrc.presetId,
+          savedSrc.customServer,
+          savedSrc.customPlaylistId,
+        )
+        return
       }
     } catch {}
+    void loadPresetSource('netease-acg')
   }, [])
+
+  // Fetch synced LRC lyrics whenever currentTrack changes
+  useEffect(() => {
+    let active = true
+    setLyrics([])
+    if (!currentTrack?.lrc) return
+    fetch(currentTrack.lrc)
+      .then((res) => (res.ok ? res.text() : ''))
+      .then((text) => {
+        if (!active || !text) return
+        setLyrics(parseLrc(text))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [currentTrack?.id, currentTrack?.lrc])
 
   useEffect(() => {
     const audio = audioRef.current
@@ -107,22 +373,32 @@ export const FloatingMusicPlayer = () => {
 
   const playAt = async (index: number) => {
     const audio = audioRef.current
-    if (!audio || tracks.length === 0) return
-    const wrapped = (index + tracks.length) % tracks.length
-    const target = tracks[wrapped]
+    if (!audio || allTracks.length === 0) return
+    const wrapped = (index + allTracks.length) % allTracks.length
+    const target = allTracks[wrapped]
     setCurrentIndex(wrapped)
     setErrorMsg('')
-    if (audio.src !== new URL(target.url, window.location.href).href) {
+    const resolvedUrl = new URL(target.url, window.location.href).href
+    if (audio.src !== resolvedUrl) {
       audio.src = target.url
       audio.load()
     }
     try {
       await audio.play()
+      errorSkipCountRef.current = 0
       setIsPlaying(true)
     } catch (err) {
       if (err instanceof DOMException && err.name === 'AbortError') return
-      setErrorMsg('音频加载失败，请检查链接或格式')
       setIsPlaying(false)
+      if (errorSkipCountRef.current < 4 && allTracks.length > 1) {
+        errorSkipCountRef.current += 1
+        setErrorMsg(`「${target.title}」受版权/VIP限制，自动跳下一首...`)
+        window.setTimeout(() => {
+          void playAt(wrapped + 1)
+        }, 550)
+      } else {
+        setErrorMsg('无法播放当前音频，请切歌或更换音源')
+      }
     }
   }
 
@@ -130,6 +406,7 @@ export const FloatingMusicPlayer = () => {
     const audio = audioRef.current
     if (!audio || !currentTrack) return
     if (audio.paused) {
+      errorSkipCountRef.current = 0
       void playAt(currentIndex)
     } else {
       audio.pause()
@@ -138,7 +415,7 @@ export const FloatingMusicPlayer = () => {
   }
 
   const playNext = (manual = false) => {
-    if (tracks.length === 0) return
+    if (allTracks.length === 0) return
     if (!manual && playMode === 'single') {
       const audio = audioRef.current
       if (audio) {
@@ -147,10 +424,10 @@ export const FloatingMusicPlayer = () => {
       }
       return
     }
-    if (playMode === 'shuffle' && tracks.length > 1) {
+    if (playMode === 'shuffle' && allTracks.length > 1) {
       let next = currentIndex
       while (next === currentIndex) {
-        next = Math.floor(Math.random() * tracks.length)
+        next = Math.floor(Math.random() * allTracks.length)
       }
       void playAt(next)
       return
@@ -159,17 +436,21 @@ export const FloatingMusicPlayer = () => {
   }
 
   const playPrev = () => {
+    errorSkipCountRef.current = 0
     void playAt(currentIndex - 1)
   }
 
   actionsRef.current = {
     togglePlay,
-    playNext: () => playNext(true),
+    playNext: () => {
+      errorSkipCountRef.current = 0
+      playNext(true)
+    },
   }
 
   const handleSeek = (val: number) => {
     const audio = audioRef.current
-    if (!audio || !duration) return
+    if (!audio || !duration || currentTrack?.isLive) return
     const t = (val / 1000) * duration
     audio.currentTime = t
     setCurrentTime(t)
@@ -198,6 +479,15 @@ export const FloatingMusicPlayer = () => {
     )
   }
 
+  const handleImportPlaylist = async (e: FormEvent) => {
+    e.preventDefault()
+    const id = extractPlaylistId(importIdInput)
+    if (!id) return
+    await loadPresetSource(`custom-${importServer}-${id}`, importServer, id)
+    setImportIdInput('')
+    setImportMode('none')
+  }
+
   const handleAddCustomTrack = (e: FormEvent) => {
     e.preventDefault()
     const title = newTitle.trim()
@@ -206,32 +496,31 @@ export const FloatingMusicPlayer = () => {
     const item: MusicTrack = {
       id: `custom-${Date.now()}`,
       title,
-      artist: newArtist.trim() || '自定义歌单',
+      artist: newArtist.trim() || '自定义直链',
       url,
       cover: '/wallpapers/thumb-4.jpg',
     }
-    const nextCustom = [
-      ...tracks.filter((t) => t.id.startsWith('custom-')),
-      item,
-    ]
-    const nextAll = [...DEFAULT_TRACKS, ...nextCustom]
-    setTracks(nextAll)
+    const nextCustom = [...customTracks, item]
+    setCustomTracks(nextCustom)
     try {
       localStorage.setItem(CUSTOM_TRACKS_KEY, JSON.stringify(nextCustom))
     } catch {}
     setNewTitle('')
     setNewArtist('')
     setNewUrl('')
-    setAddingTrack(false)
-    setCurrentIndex(nextAll.length - 1)
+    setImportMode('none')
+    setCurrentIndex(tracks.length + nextCustom.length - 1)
   }
 
-  const seekValue = duration > 0 ? Math.round((currentTime / duration) * 1000) : 0
+  const seekValue =
+    duration > 0 && !currentTrack?.isLive
+      ? Math.round((currentTime / duration) * 1000)
+      : 0
 
   return (
     <div
       className="fixed bottom-4 left-4 z-40 select-none"
-      aria-label="全局音乐播放器"
+      aria-label="全局多音源音乐播放器"
     >
       <audio
         ref={audioRef}
@@ -243,35 +532,55 @@ export const FloatingMusicPlayer = () => {
         onPause={() => setIsPlaying(false)}
         onEnded={() => playNext(false)}
         onError={() => {
+          if (!isPlaying) return
           setIsPlaying(false)
-          setErrorMsg('无法播放当前音频')
+          if (errorSkipCountRef.current < 4 && allTracks.length > 1) {
+            errorSkipCountRef.current += 1
+            setErrorMsg('当前歌曲无法播放，自动跳过下一首...')
+            window.setTimeout(() => void playAt(currentIndex + 1), 600)
+          } else {
+            setErrorMsg('无法播放当前音频，请切歌或更换音源')
+          }
         }}
       />
 
-      {/* Expandable Playlist Drawer */}
+      {/* Synced Floating Lyric Line when Playing */}
+      {!collapsed && !drawerOpen && showLyrics && isPlaying && currentLyricLine && (
+        <div className="mb-1.5 max-w-[270px] truncate rounded-full border border-zinc-200/80 bg-white/88 px-3 py-1 text-[11px] font-medium text-zinc-700 shadow-sm backdrop-blur-md dark:border-zinc-700/80 dark:bg-zinc-900/88 dark:text-zinc-200">
+          ♪ {currentLyricLine}
+        </div>
+      )}
+
+      {/* Expandable Multi-Source Playlist Drawer */}
       {!collapsed && drawerOpen && (
-        <div className="mb-2.5 w-[290px] max-w-[calc(100vw-2rem)] rounded-2xl border border-slate-200/80 bg-white/92 p-3.5 shadow-[0_14px_38px_rgba(30,41,59,0.16)] backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92">
-          <div className="mb-2 flex items-center justify-between border-b border-slate-200/70 pb-2 dark:border-zinc-800">
+        <div className="mb-2.5 w-[330px] max-w-[calc(100vw-2rem)] rounded-2xl border border-zinc-200/85 bg-white/95 p-3.5 shadow-[0_16px_42px_rgba(15,23,42,0.16)] backdrop-blur-xl dark:border-zinc-700/85 dark:bg-zinc-900/95">
+          {/* Header */}
+          <div className="mb-2 flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
             <div className="flex items-center gap-1.5">
-              <strong className="text-xs font-semibold text-slate-800 dark:text-zinc-100">
-                我的歌单
+              <strong className="text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+                多音源音乐台
               </strong>
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-500 dark:bg-zinc-800 dark:text-zinc-400">
-                {tracks.length} 首
+              <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500 tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
+                {loadingSource ? '加载中...' : `${allTracks.length} 首`}
               </span>
             </div>
             <div className="flex items-center gap-1">
               <button
                 type="button"
+                onClick={() => setShowLyrics((v) => !v)}
+                className={clsx(
+                  'rounded-md px-1.5 py-0.5 text-[10px] transition',
+                  showLyrics
+                    ? 'bg-accent/15 text-accent'
+                    : 'text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800',
+                )}
+              >
+                词
+              </button>
+              <button
+                type="button"
                 onClick={cycleMode}
-                title={
-                  playMode === 'list'
-                    ? '列表循环'
-                    : playMode === 'single'
-                      ? '单曲循环'
-                      : '随机播放'
-                }
-                className="rounded-md px-1.5 py-0.5 text-[10px] text-slate-500 hover:bg-slate-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
+                className="rounded-md px-1.5 py-0.5 text-[10px] text-zinc-500 hover:bg-zinc-100 dark:text-zinc-400 dark:hover:bg-zinc-800"
               >
                 {playMode === 'list'
                   ? '循环'
@@ -281,26 +590,95 @@ export const FloatingMusicPlayer = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setAddingTrack((v) => !v)}
-                className="rounded-md bg-blue-50 px-1.5 py-0.5 text-[10px] text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300"
+                onClick={() =>
+                  setImportMode((m) => (m === 'playlist' ? 'none' : 'playlist'))
+                }
+                className="rounded-md bg-accent/12 px-1.5 py-0.5 text-[10px] font-medium text-accent hover:bg-accent/20"
               >
-                + 添歌
+                + 导歌单
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setImportMode((m) => (m === 'url' ? 'none' : 'url'))
+                }
+                className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-600 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-zinc-300"
+              >
+                + 直链
               </button>
               <button
                 type="button"
                 onClick={() => setDrawerOpen(false)}
                 aria-label="收起歌单"
-                className="px-1 text-sm text-slate-400 hover:text-slate-600"
+                className="px-1 text-sm text-zinc-400 hover:text-zinc-600"
               >
                 ×
               </button>
             </div>
           </div>
 
-          {addingTrack && (
+          {/* One-Click Multi-Source Switcher Pills */}
+          <div className="mb-2.5 flex flex-wrap gap-1">
+            {SOURCE_PRESETS.map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => void loadPresetSource(preset.id)}
+                className={clsx(
+                  'rounded-full border px-2 py-0.5 text-[10px] font-medium transition',
+                  activeSourceId === preset.id
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-zinc-200/80 bg-zinc-50 text-zinc-600 hover:border-accent/50 hover:text-accent dark:border-zinc-700 dark:bg-zinc-800/80 dark:text-zinc-300',
+                )}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Import NetEase / QQ / Kugou / Kuwo Playlist Form */}
+          {importMode === 'playlist' && (
+            <form
+              onSubmit={handleImportPlaylist}
+              className="mb-2.5 space-y-1.5 rounded-xl border border-accent/30 bg-accent/5 p-2.5"
+            >
+              <div className="flex gap-1.5">
+                <select
+                  value={importServer}
+                  onChange={(e) =>
+                    setImportServer(e.target.value as MetingServer)
+                  }
+                  aria-label="选择音乐平台"
+                  className="rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
+                >
+                  <option value="netease">网易云音乐</option>
+                  <option value="tencent">QQ 音乐</option>
+                  <option value="kugou">酷狗音乐</option>
+                  <option value="kuwo">酷我音乐</option>
+                </select>
+                <input
+                  type="text"
+                  value={importIdInput}
+                  onChange={(e) => setImportIdInput(e.target.value)}
+                  placeholder="粘贴歌单 ID 或分享链接"
+                  required
+                  className="min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full rounded-md bg-accent py-1 text-xs font-medium text-white hover:opacity-90"
+              >
+                一键拉取整张歌单
+              </button>
+            </form>
+          )}
+
+          {/* Direct MP3/Audio URL Form */}
+          {importMode === 'url' && (
             <form
               onSubmit={handleAddCustomTrack}
-              className="mb-2.5 space-y-1.5 rounded-xl border border-blue-200/80 bg-blue-50/50 p-2.5 dark:border-blue-900/60 dark:bg-blue-950/30"
+              className="mb-2.5 space-y-1.5 rounded-xl border border-zinc-200 bg-zinc-50/80 p-2.5 dark:border-zinc-700 dark:bg-zinc-800/60"
             >
               <input
                 type="text"
@@ -308,49 +686,56 @@ export const FloatingMusicPlayer = () => {
                 onChange={(e) => setNewTitle(e.target.value)}
                 placeholder="歌曲名（必填）"
                 required
-                className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
+                className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
               />
               <input
                 type="text"
                 value={newArtist}
                 onChange={(e) => setNewArtist(e.target.value)}
                 placeholder="歌手（选填）"
-                className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
+                className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
               />
               <input
                 type="url"
                 value={newUrl}
                 onChange={(e) => setNewUrl(e.target.value)}
-                placeholder="MP3 / 音频直链 URL（必填）"
+                placeholder="MP3 / FLAC / 电台直链 URL（必填）"
                 required
-                className="w-full rounded-md border border-slate-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
+                className="w-full rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs outline-none dark:border-zinc-700 dark:bg-zinc-900"
               />
               <button
                 type="submit"
-                className="w-full rounded-md bg-blue-500 py-1 text-xs font-medium text-white hover:bg-blue-600"
+                className="w-full rounded-md bg-accent py-1 text-xs font-medium text-white hover:opacity-90"
               >
                 加入歌单
               </button>
             </form>
           )}
 
-          {/* Seek + Time */}
-          <div className="mb-2 flex items-center gap-2 text-[10px] text-slate-400 tabular-nums">
-            <span>{formatTime(currentTime)}</span>
+          {/* Active Synced Lyric Strip Inside Drawer */}
+          {showLyrics && currentLyricLine && (
+            <div className="mb-2 truncate rounded-lg bg-accent/10 px-2.5 py-1 text-center text-[11px] font-medium text-accent">
+              {currentLyricLine}
+            </div>
+          )}
+
+          {/* Seek + Volume */}
+          <div className="mb-1.5 flex items-center gap-2 text-[10px] text-zinc-400 tabular-nums">
+            <span>{currentTrack?.isLive ? 'LIVE' : formatTime(currentTime)}</span>
             <input
               type="range"
               min={0}
               max={1000}
               value={seekValue}
+              disabled={currentTrack?.isLive}
               onChange={(e) => handleSeek(Number(e.target.value))}
               aria-label="播放进度"
-              className="h-1 flex-1 cursor-pointer accent-blue-500"
+              className="h-1 flex-1 cursor-pointer accent-accent disabled:opacity-40"
             />
-            <span>{formatTime(duration)}</span>
+            <span>{currentTrack?.isLive ? '∞' : formatTime(duration)}</span>
           </div>
 
-          {/* Volume */}
-          <div className="mb-2.5 flex items-center gap-2 text-[10px] text-slate-500 dark:text-zinc-400">
+          <div className="mb-2 flex items-center gap-2 text-[10px] text-zinc-500 dark:text-zinc-400">
             <span>音量</span>
             <input
               type="range"
@@ -359,20 +744,31 @@ export const FloatingMusicPlayer = () => {
               value={Math.round(volume * 100)}
               onChange={(e) => handleVolumeChange(Number(e.target.value) / 100)}
               aria-label="音量"
-              className="h-1 flex-1 cursor-pointer accent-blue-500"
+              className="h-1 flex-1 cursor-pointer accent-accent"
             />
             <span className="w-7 text-right tabular-nums">
               {Math.round(volume * 100)}%
             </span>
           </div>
 
+          {/* Search Within Loaded Playlist */}
+          <input
+            type="search"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="在当前歌单中搜索歌名 / 歌手..."
+            className="mb-2 w-full rounded-lg border border-zinc-200/80 bg-zinc-50/80 px-2.5 py-1 text-xs text-zinc-700 outline-none focus:border-accent dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-200"
+          />
+
           {errorMsg && (
-            <p className="mb-2 text-[11px] text-rose-500">{errorMsg}</p>
+            <p className="mb-2 text-[11px] text-amber-600 dark:text-amber-400">
+              {errorMsg}
+            </p>
           )}
 
           {/* Track List */}
-          <ul className="max-h-44 space-y-1 overflow-y-auto pr-0.5">
-            {tracks.map((track, idx) => {
+          <ul className="max-h-48 space-y-1 overflow-y-auto pr-0.5">
+            {filteredTracks.map(({ track, idx }) => {
               const active = idx === currentIndex
               const isFav = favorites.includes(track.id)
               return (
@@ -381,20 +777,23 @@ export const FloatingMusicPlayer = () => {
                   className={clsx(
                     'flex items-center gap-2 rounded-lg px-2 py-1.5 transition',
                     active
-                      ? 'bg-blue-50/90 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300'
-                      : 'hover:bg-slate-100/80 dark:hover:bg-zinc-800/70',
+                      ? 'bg-accent/12 text-accent'
+                      : 'hover:bg-zinc-100/80 dark:hover:bg-zinc-800/70',
                   )}
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      active && isPlaying ? togglePlay() : void playAt(idx)
-                    }
+                    onClick={() => {
+                      errorSkipCountRef.current = 0
+                      if (active && isPlaying) togglePlay()
+                      else void playAt(idx)
+                    }}
                     className="flex min-w-0 flex-1 items-center gap-2 text-left"
                   >
                     <img
                       src={track.cover}
                       alt=""
+                      loading="lazy"
                       className="size-7 shrink-0 rounded object-cover"
                     />
                     <span className="min-w-0 flex-1">
@@ -414,7 +813,7 @@ export const FloatingMusicPlayer = () => {
                       'text-xs transition',
                       isFav
                         ? 'text-rose-500'
-                        : 'text-slate-300 hover:text-rose-400 dark:text-zinc-600',
+                        : 'text-zinc-300 hover:text-rose-400 dark:text-zinc-600',
                     )}
                   >
                     {isFav ? '♥' : '♡'}
@@ -433,7 +832,7 @@ export const FloatingMusicPlayer = () => {
           onClick={() => setCollapsed(false)}
           title="展开音乐播放器"
           aria-label="展开音乐播放器"
-          className="relative flex size-11 items-center justify-center overflow-hidden rounded-full border border-slate-200/80 bg-white/90 shadow-lg backdrop-blur-md transition hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900/90"
+          className="relative flex size-11 items-center justify-center overflow-hidden rounded-full border border-zinc-200/80 bg-white/90 shadow-lg backdrop-blur-md transition hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900/90"
         >
           <img
             src={currentTrack?.cover || '/wallpapers/thumb-1.jpg'}
@@ -448,11 +847,11 @@ export const FloatingMusicPlayer = () => {
           </span>
         </button>
       ) : (
-        <div className="flex items-center gap-2.5 rounded-full border border-slate-200/80 bg-white/88 py-1.5 pr-2.5 pl-1.5 shadow-[0_8px_28px_rgba(30,41,59,0.12)] backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/88">
+        <div className="flex items-center gap-2.5 rounded-full border border-zinc-200/85 bg-white/90 py-1.5 pr-2.5 pl-1.5 shadow-[0_8px_28px_rgba(15,23,42,0.12)] backdrop-blur-xl dark:border-zinc-700/85 dark:bg-zinc-900/90">
           <button
             type="button"
             onClick={() => setDrawerOpen((v) => !v)}
-            title="展开/收起歌单"
+            title="展开/收起多音源歌单"
             className="relative size-9 shrink-0 overflow-hidden rounded-full border border-white/60 shadow-sm"
           >
             <img
@@ -468,13 +867,13 @@ export const FloatingMusicPlayer = () => {
           <button
             type="button"
             onClick={() => setDrawerOpen((v) => !v)}
-            className="max-w-[96px] min-w-0 text-left sm:max-w-[120px]"
+            className="max-w-[104px] min-w-0 text-left sm:max-w-[132px]"
           >
-            <span className="block truncate text-xs font-semibold text-slate-800 dark:text-zinc-100">
-              {currentTrack?.title || '未选歌曲'}
+            <span className="block truncate text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+              {currentTrack?.title || '加载歌单...'}
             </span>
-            <span className="block truncate text-[10px] text-slate-500 dark:text-zinc-400">
-              {currentTrack?.artist || '点击选歌'}
+            <span className="block truncate text-[10px] text-zinc-500 dark:text-zinc-400">
+              {currentTrack?.artist || '多音源'}
             </span>
           </button>
 
@@ -483,7 +882,7 @@ export const FloatingMusicPlayer = () => {
               type="button"
               onClick={playPrev}
               aria-label="上一首"
-              className="flex size-7 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="flex size-7 items-center justify-center rounded-full text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <svg viewBox="0 0 24 24" className="size-3.5 fill-current">
                 <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
@@ -493,7 +892,7 @@ export const FloatingMusicPlayer = () => {
               type="button"
               onClick={togglePlay}
               aria-label={isPlaying ? '暂停' : '播放'}
-              className="flex size-8 items-center justify-center rounded-full bg-blue-500 text-white shadow-sm transition hover:bg-blue-600"
+              className="flex size-8 items-center justify-center rounded-full bg-accent text-white shadow-sm transition hover:opacity-90"
             >
               {isPlaying ? (
                 <svg viewBox="0 0 24 24" className="size-4 fill-current">
@@ -507,9 +906,12 @@ export const FloatingMusicPlayer = () => {
             </button>
             <button
               type="button"
-              onClick={() => playNext(true)}
+              onClick={() => {
+                errorSkipCountRef.current = 0
+                playNext(true)
+              }}
               aria-label="下一首"
-              className="flex size-7 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
+              className="flex size-7 items-center justify-center rounded-full text-zinc-600 transition hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
             >
               <svg viewBox="0 0 24 24" className="size-3.5 fill-current">
                 <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
@@ -523,7 +925,7 @@ export const FloatingMusicPlayer = () => {
               }}
               title="最小化播放器"
               aria-label="最小化播放器"
-              className="flex size-6 items-center justify-center rounded-full text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-zinc-800"
+              className="flex size-6 items-center justify-center rounded-full text-xs text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800"
             >
               −
             </button>
