@@ -1,0 +1,280 @@
+'use client'
+
+import type { PointerEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
+
+import { SpotlightCard } from './SpotlightCard'
+
+interface WeatherState {
+  temp: number
+  label: string
+  icon: string
+}
+
+function parseWeatherCode(code: number, isDay: number) {
+  if (code === 0) return { label: '晴朗', icon: isDay ? '☀️' : '🌙' }
+  if (code <= 3) return { label: '多云', icon: isDay ? '⛅' : '☁️' }
+  if (code <= 48) return { label: '轻雾', icon: '🌫️' }
+  if (code <= 67) return { label: '细雨', icon: '🌧️' }
+  if (code <= 77) return { label: '飘雪', icon: '❄️' }
+  if (code <= 82) return { label: '阵雨', icon: '🌦️' }
+  return { label: '雷雨', icon: '⛈️' }
+}
+
+// Generate deterministic Fibonacci sphere points for a crisp dotted 3D globe
+function buildSpherePoints(count: number) {
+  const pts: { x: number; y: number; z: number }[] = []
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5))
+  for (let i = 0; i < count; i += 1) {
+    const y = 1 - (i / (count - 1)) * 2
+    const radius = Math.sqrt(Math.max(0, 1 - y * y))
+    const theta = goldenAngle * i
+    pts.push({
+      x: Math.cos(theta) * radius,
+      y,
+      z: Math.sin(theta) * radius,
+    })
+  }
+  return pts
+}
+
+function latLonToVec3(latDeg: number, lonDeg: number) {
+  const lat = (latDeg * Math.PI) / 180
+  const lon = (lonDeg * Math.PI) / 180
+  return {
+    x: Math.cos(lat) * Math.cos(lon),
+    y: Math.sin(lat),
+    z: Math.cos(lat) * Math.sin(lon),
+  }
+}
+
+const SPHERE_POINTS = buildSpherePoints(460)
+// East Asia / China beacon coordinates (~32°N, 118°E)
+const HOME_PIN = latLonToVec3(32, 118)
+
+export const GlobeWeatherCard = () => {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const rotRef = useRef({ lon: -2.05, lat: 0.34 })
+  const velRef = useRef({ vLon: 0.0032, vLat: 0 })
+  const dragRef = useRef<{
+    id: number
+    lastX: number
+    lastY: number
+  } | null>(null)
+
+  const [weather, setWeather] = useState<WeatherState | null>(null)
+
+  useEffect(() => {
+    let active = true
+    fetch(
+      'https://api.open-meteo.com/v1/forecast?latitude=31.23&longitude=121.47&current=temperature_2m,weather_code,is_day&timezone=Asia%2FShanghai',
+    )
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!active || !data?.current) return
+        const { temperature_2m, weather_code, is_day } = data.current
+        const parsed = parseWeatherCode(
+          Number(weather_code ?? 0),
+          Number(is_day ?? 1),
+        )
+        setWeather({
+          temp: Math.round(Number(temperature_2m)),
+          label: parsed.label,
+          icon: parsed.icon,
+        })
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    let rafId = 0
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+
+    const render = (time: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const cssW = canvas.clientWidth || 260
+      const cssH = canvas.clientHeight || 200
+      if (
+        canvas.width !== Math.round(cssW * dpr) ||
+        canvas.height !== Math.round(cssH * dpr)
+      ) {
+        canvas.width = Math.round(cssW * dpr)
+        canvas.height = Math.round(cssH * dpr)
+      }
+
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, cssW, cssH)
+
+      if (!dragRef.current && !reduced) {
+        rotRef.current.lon += velRef.current.vLon
+        velRef.current.vLon += (0.0032 - velRef.current.vLon) * 0.04
+        rotRef.current.lat += velRef.current.vLat
+        velRef.current.vLat *= 0.92
+        rotRef.current.lat = Math.max(-0.9, Math.min(0.9, rotRef.current.lat))
+      }
+
+      const isDark =
+        document.documentElement.getAttribute('data-theme') === 'dark' ||
+        document.documentElement.classList.contains('dark')
+
+      const cx = cssW * 0.5
+      const cy = cssH * 0.54
+      const r = Math.min(cssW, cssH) * 0.43
+
+      // Subtle atmospheric halo
+      const halo = ctx.createRadialGradient(cx, cy, r * 0.55, cx, cy, r * 1.18)
+      halo.addColorStop(
+        0,
+        isDark ? 'rgba(57, 197, 187, 0.14)' : 'rgba(57, 197, 187, 0.12)',
+      )
+      halo.addColorStop(1, 'rgba(57, 197, 187, 0)')
+      ctx.fillStyle = halo
+      ctx.beginPath()
+      ctx.arc(cx, cy, r * 1.18, 0, Math.PI * 2)
+      ctx.fill()
+
+      // Outer hairline ring
+      ctx.strokeStyle = isDark
+        ? 'rgba(255, 255, 255, 0.08)'
+        : 'rgba(15, 23, 42, 0.08)'
+      ctx.lineWidth = 1
+      ctx.beginPath()
+      ctx.arc(cx, cy, r, 0, Math.PI * 2)
+      ctx.stroke()
+
+      const cosLon = Math.cos(rotRef.current.lon)
+      const sinLon = Math.sin(rotRef.current.lon)
+      const cosLat = Math.cos(rotRef.current.lat)
+      const sinLat = Math.sin(rotRef.current.lat)
+
+      const project = (pt: { x: number; y: number; z: number }) => {
+        const x1 = pt.x * cosLon - pt.z * sinLon
+        const z1 = pt.x * sinLon + pt.z * cosLon
+        const y2 = pt.y * cosLat - z1 * sinLat
+        const z2 = pt.y * sinLat + z1 * cosLat
+        return {
+          sx: cx + x1 * r,
+          sy: cy - y2 * r,
+          depth: z2,
+        }
+      }
+
+      // Draw globe dots
+      for (let i = 0; i < SPHERE_POINTS.length; i += 1) {
+        const p = project(SPHERE_POINTS[i])
+        if (p.depth < -0.15) continue
+        const alpha = Math.max(0.08, Math.min(0.85, (p.depth + 0.2) * 0.72))
+        const size = p.depth > 0 ? 1.55 : 1.05
+        ctx.fillStyle = isDark
+          ? `rgba(212, 224, 238, ${alpha})`
+          : `rgba(51, 65, 85, ${alpha * 0.85})`
+        ctx.beginPath()
+        ctx.arc(p.sx, p.sy, size, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      // Draw pulsing beacon pin at East Asia / China
+      const pin = project(HOME_PIN)
+      if (pin.depth > -0.05) {
+        const pulse = (time * 0.0018) % 1
+        ctx.strokeStyle = `rgba(57, 197, 187, ${(1 - pulse) * 0.75})`
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.arc(pin.sx, pin.sy, 4 + pulse * 14, 0, Math.PI * 2)
+        ctx.stroke()
+
+        ctx.fillStyle = '#39C5BB'
+        ctx.beginPath()
+        ctx.arc(pin.sx, pin.sy, 3.6, 0, Math.PI * 2)
+        ctx.fill()
+
+        ctx.fillStyle = '#ffffff'
+        ctx.beginPath()
+        ctx.arc(pin.sx, pin.sy, 1.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+
+      rafId = window.requestAnimationFrame(render)
+    }
+
+    rafId = window.requestAnimationFrame(render)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [])
+
+  const handlePointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
+    dragRef.current = { id: e.pointerId, lastX: e.clientX, lastY: e.clientY }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+
+  const handlePointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current
+    if (!drag || drag.id !== e.pointerId) return
+    const dx = e.clientX - drag.lastX
+    const dy = e.clientY - drag.lastY
+    drag.lastX = e.clientX
+    drag.lastY = e.clientY
+    rotRef.current.lon += dx * 0.0085
+    rotRef.current.lat = Math.max(
+      -0.9,
+      Math.min(0.9, rotRef.current.lat + dy * 0.0065),
+    )
+    velRef.current.vLon = dx * 0.004
+    velRef.current.vLat = dy * 0.003
+  }
+
+  const handlePointerUp = (e: PointerEvent<HTMLCanvasElement>) => {
+    if (dragRef.current?.id === e.pointerId) dragRef.current = null
+  }
+
+  return (
+    <SpotlightCard className="h-full p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+            <span className="size-2 rounded-full bg-accent" />
+            <span>坐标 · 中国</span>
+          </div>
+          <p className="mt-0.5 text-[11px] text-zinc-400 dark:text-zinc-500">
+            UTC+8 · 拖拽地球仪自由旋转
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/90 px-2.5 py-1 text-right dark:border-zinc-800 dark:bg-zinc-800/70">
+          {weather ? (
+            <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-700 tabular-nums dark:text-zinc-200">
+              <span>{weather.icon}</span>
+              <span>{weather.temp}°C</span>
+              <span className="text-[10px] font-normal text-zinc-400">
+                {weather.label}
+              </span>
+            </div>
+          ) : (
+            <span className="text-[11px] text-zinc-400">实况天气</span>
+          )}
+        </div>
+      </div>
+
+      <div className="relative mt-2 flex flex-1 items-center justify-center">
+        <canvas
+          ref={canvasRef}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerUp}
+          onPointerCancel={handlePointerUp}
+          aria-label="可拖拽互动的 3D 发光地球仪"
+          className="h-[190px] w-full cursor-grab touch-none active:cursor-grabbing"
+        />
+      </div>
+    </SpotlightCard>
+  )
+}
