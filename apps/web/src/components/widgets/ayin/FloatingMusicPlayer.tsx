@@ -92,6 +92,19 @@ export const FloatingMusicPlayer = () => {
     audio.volume = volume
   }, [volume])
 
+  const actionsRef = useRef({ togglePlay: () => {}, playNext: () => {} })
+
+  useEffect(() => {
+    const onToggle = () => actionsRef.current.togglePlay()
+    const onNext = () => actionsRef.current.playNext()
+    window.addEventListener('ayin:music-toggle', onToggle)
+    window.addEventListener('ayin:music-next', onNext)
+    return () => {
+      window.removeEventListener('ayin:music-toggle', onToggle)
+      window.removeEventListener('ayin:music-next', onNext)
+    }
+  }, [])
+
   const playAt = async (index: number) => {
     const audio = audioRef.current
     if (!audio || tracks.length === 0) return
@@ -147,6 +160,11 @@ export const FloatingMusicPlayer = () => {
 
   const playPrev = () => {
     void playAt(currentIndex - 1)
+  }
+
+  actionsRef.current = {
+    togglePlay,
+    playNext: () => playNext(true),
   }
 
   const handleSeek = (val: number) => {

@@ -1,0 +1,372 @@
+'use client'
+
+import clsx from 'clsx'
+import { useTheme } from 'next-themes'
+import { useEffect, useMemo, useRef, useState } from 'react'
+
+import { useRouter } from '~/i18n/navigation'
+
+interface CommandItem {
+  id: string
+  group: '页面导航' | '视觉与主题' | '音乐与桌宠'
+  title: string
+  subtitle: string
+  keywords: string
+  icon: string
+  run: () => void
+}
+
+export const CommandPaletteWidget = () => {
+  const router = useRouter()
+  const { resolvedTheme, setTheme } = useTheme()
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const [selectedIndex, setSelectedIndex] = useState(0)
+  const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const commands = useMemo<CommandItem[]>(
+    () => [
+      {
+        id: 'nav-home',
+        group: '页面导航',
+        title: '回到首页',
+        subtitle: '主页壁纸与现代 Bento 仪表盘',
+        keywords: 'home index 首页 主页',
+        icon: '⌂',
+        run: () => router.push('/'),
+      },
+      {
+        id: 'nav-posts',
+        group: '页面导航',
+        title: '文稿列表',
+        subtitle: '浏览全部技术与生活长文',
+        keywords: 'posts articles 文稿 文章',
+        icon: '✎',
+        run: () => router.push('/posts'),
+      },
+      {
+        id: 'nav-notes',
+        group: '页面导航',
+        title: '手记随笔',
+        subtitle: '日常碎碎念与生活日记',
+        keywords: 'notes diary 手记 日记',
+        icon: '✦',
+        run: () => router.push('/notes'),
+      },
+      {
+        id: 'nav-gallery',
+        group: '页面导航',
+        title: '光影画廊',
+        subtitle: '壁纸灵感墙 · 点击放大或一键设为首页壁纸',
+        keywords: 'gallery photos wallpapers 画廊 相册 壁纸',
+        icon: '◈',
+        run: () => router.push('/gallery'),
+      },
+      {
+        id: 'nav-uses',
+        group: '页面导航',
+        title: '装备与技术栈（Uses）',
+        subtitle: '常用软硬件工具与本站 0 元云架构清单',
+        keywords: 'uses gear setup stack 装备 清单 好物',
+        icon: '❖',
+        run: () => router.push('/uses'),
+      },
+      {
+        id: 'nav-timeline',
+        group: '页面导航',
+        title: '时光时间线',
+        subtitle: '按年份回顾所有文章与手记',
+        keywords: 'timeline history 时间线 归档',
+        icon: '◷',
+        run: () => router.push('/timeline'),
+      },
+      {
+        id: 'nav-friends',
+        group: '页面导航',
+        title: '友人帐',
+        subtitle: '看看有趣的朋友们',
+        keywords: 'friends links 友链 朋友',
+        icon: '♡',
+        run: () => router.push('/friends'),
+      },
+      {
+        id: 'nav-admin',
+        group: '页面导航',
+        title: '打开 Mix Space 后台',
+        subtitle: '前往 api.ayin123.online 管理文章与配置',
+        keywords: 'admin dashboard 后台 管理',
+        icon: '↗',
+        run: () =>
+          window.open(
+            'https://api.ayin123.online/proxy/qaqdmin',
+            '_blank',
+            'noopener,noreferrer',
+          ),
+      },
+      {
+        id: 'theme-toggle',
+        group: '视觉与主题',
+        title: resolvedTheme === 'dark' ? '切换到浅色纸张模式' : '切换到深色暗夜模式',
+        subtitle: '即时切换全站明暗视觉主题',
+        keywords: 'theme dark light 主题 深色 浅色 暗黑',
+        icon: resolvedTheme === 'dark' ? '☀' : '☾',
+        run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+      },
+      {
+        id: 'wallpaper-next',
+        group: '视觉与主题',
+        title: '切换下一张首页壁纸',
+        subtitle: '在 4 张二次元风景壁纸间即时轮换',
+        keywords: 'wallpaper next 壁纸 换图',
+        icon: '⟳',
+        run: () => window.dispatchEvent(new CustomEvent('ayin:wallpaper-next')),
+      },
+      {
+        id: 'wallpaper-toggle',
+        group: '视觉与主题',
+        title: '切换「氛围壁纸 ↔ 极简纸张风」',
+        subtitle: '一键隐藏或恢复首页全宽壁纸背景',
+        keywords: 'wallpaper paper minimal 极简 纯白 纸张',
+        icon: '◐',
+        run: () =>
+          window.dispatchEvent(new CustomEvent('ayin:wallpaper-toggle')),
+      },
+      {
+        id: 'music-toggle',
+        group: '音乐与桌宠',
+        title: '音乐：播放 / 暂停',
+        subtitle: '控制左下角悬浮音乐播放器',
+        keywords: 'music play pause 音乐 播放 暂停',
+        icon: '♪',
+        run: () => window.dispatchEvent(new CustomEvent('ayin:music-toggle')),
+      },
+      {
+        id: 'music-next',
+        group: '音乐与桌宠',
+        title: '音乐：切换下一首',
+        subtitle: '切到歌单里的下一首轻音乐',
+        keywords: 'music next 切歌 下一首',
+        icon: '⏭',
+        run: () => window.dispatchEvent(new CustomEvent('ayin:music-next')),
+      },
+      {
+        id: 'pet-run',
+        group: '音乐与桌宠',
+        title: '桌宠：切换「小跑冲刺」姿态',
+        subtitle: '让猫耳桌宠元气冲刺跑起来',
+        keywords: 'pet run 桌宠 小跑 奔跑',
+        icon: '⚡',
+        run: () =>
+          window.dispatchEvent(
+            new CustomEvent('ayin:pet-motion', { detail: 'run' }),
+          ),
+      },
+      {
+        id: 'pet-sleep',
+        group: '音乐与桌宠',
+        title: '桌宠：切换「坐地休息」姿态',
+        subtitle: '让猫耳桌宠乖巧坐下打个盹 Zzz',
+        keywords: 'pet sleep rest 桌宠 休息 睡觉',
+        icon: '💤',
+        run: () =>
+          window.dispatchEvent(
+            new CustomEvent('ayin:pet-motion', { detail: 'sleep' }),
+          ),
+      },
+      {
+        id: 'pet-follow',
+        group: '音乐与桌宠',
+        title: '桌宠：开关「跟随鼠标跑动」',
+        subtitle: '让猫耳桌宠全屏追着你的光标玩',
+        keywords: 'pet follow mouse 桌宠 跟随 鼠标',
+        icon: '◎',
+        run: () => window.dispatchEvent(new CustomEvent('ayin:pet-follow')),
+      },
+      {
+        id: 'pet-hide',
+        group: '音乐与桌宠',
+        title: '桌宠：收起 / 唤出',
+        subtitle: '在桌面角色与小圆球之间切换',
+        keywords: 'pet hide show 桌宠 收起 隐藏 唤出',
+        icon: '◌',
+        run: () =>
+          window.dispatchEvent(new CustomEvent('ayin:pet-toggle-hide')),
+      },
+    ],
+    [resolvedTheme, router, setTheme],
+  )
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return commands
+    return commands.filter(
+      (c) =>
+        c.title.toLowerCase().includes(q) ||
+        c.subtitle.toLowerCase().includes(q) ||
+        c.keywords.toLowerCase().includes(q),
+    )
+  }, [commands, query])
+
+  useEffect(() => {
+    setSelectedIndex(0)
+  }, [query, open])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault()
+        setOpen((v) => !v)
+        return
+      }
+      if (!open) return
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        setOpen(false)
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault()
+        setSelectedIndex((i) =>
+          filtered.length ? (i + 1) % filtered.length : 0,
+        )
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault()
+        setSelectedIndex((i) =>
+          filtered.length ? (i - 1 + filtered.length) % filtered.length : 0,
+        )
+      } else if (e.key === 'Enter' && filtered[selectedIndex]) {
+        e.preventDefault()
+        filtered[selectedIndex].run()
+        setOpen(false)
+        setQuery('')
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, filtered, selectedIndex])
+
+  useEffect(() => {
+    if (open) {
+      window.setTimeout(() => inputRef.current?.focus(), 20)
+    }
+  }, [open])
+
+  const groups = ['页面导航', '视觉与主题', '音乐与桌宠'] as const
+
+  return (
+    <>
+      {/* Ultra-minimal floating shortcut button */}
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        title="快捷命令面板 (Ctrl + J)"
+        aria-label="打开快捷命令面板"
+        className="fixed bottom-[4.5rem] left-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-zinc-600 shadow-sm backdrop-blur-md transition hover:border-accent/60 hover:text-accent dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-300"
+      >
+        <span className="text-accent">✦</span>
+        <span className="hidden sm:inline">控制台</span>
+        <kbd className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          Ctrl+J
+        </kbd>
+      </button>
+
+      {/* Command Palette Modal */}
+      {open && (
+        <div
+          className="fixed inset-0 z-[70] flex items-start justify-center bg-zinc-950/35 px-4 pt-[12vh] backdrop-blur-sm"
+          onClick={() => setOpen(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="快捷命令面板"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-200/90 bg-white/95 shadow-2xl backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-900/95"
+          >
+            {/* Search Header */}
+            <div className="flex items-center gap-2.5 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
+              <span className="text-sm text-accent">✦</span>
+              <input
+                ref={inputRef}
+                type="text"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="输入指令或页面名称...（如：壁纸、深色、画廊、装备、桌宠）"
+                className="w-full bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
+              />
+              <kbd className="shrink-0 rounded border border-zinc-200 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 dark:border-zinc-700">
+                ESC
+              </kbd>
+            </div>
+
+            {/* Results */}
+            <div className="max-h-[55vh] overflow-y-auto p-2">
+              {filtered.length === 0 ? (
+                <div className="py-10 text-center text-xs text-zinc-400">
+                  没有找到匹配的指令
+                </div>
+              ) : (
+                groups.map((groupName) => {
+                  const groupItems = filtered.filter(
+                    (c) => c.group === groupName,
+                  )
+                  if (groupItems.length === 0) return null
+                  return (
+                    <div key={groupName} className="mb-2 last:mb-0">
+                      <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-zinc-400">
+                        {groupName}
+                      </div>
+                      {groupItems.map((item) => {
+                        const globalIdx = filtered.indexOf(item)
+                        const isSelected = globalIdx === selectedIndex
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onMouseEnter={() => setSelectedIndex(globalIdx)}
+                            onClick={() => {
+                              item.run()
+                              setOpen(false)
+                              setQuery('')
+                            }}
+                            className={clsx(
+                              'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition',
+                              isSelected
+                                ? 'bg-accent/12 text-accent'
+                                : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:bg-zinc-800/70',
+                            )}
+                          >
+                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/90 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                              {item.icon}
+                            </span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-xs font-medium">
+                                {item.title}
+                              </span>
+                              <span className="block truncate text-[11px] opacity-65">
+                                {item.subtitle}
+                              </span>
+                            </span>
+                            {isSelected && (
+                              <kbd className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                                ↵
+                              </kbd>
+                            )}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )
+                })
+              )}
+            </div>
+
+            {/* Footer Hints */}
+            <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/70 px-4 py-2 text-[10px] text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/40">
+              <span>↑↓ 选择 · Enter 执行 · Ctrl+K 搜文章</span>
+              <span>ayin Command Deck</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  )
+}
