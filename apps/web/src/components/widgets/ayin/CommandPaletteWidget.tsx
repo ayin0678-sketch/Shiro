@@ -22,7 +22,24 @@ export const CommandPaletteWidget = () => {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const [readerFont, setReaderFont] = useState<'sans' | 'serif'>('sans')
+  const [readerSize, setReaderSize] = useState<'md' | 'lg' | 'xl'>('md')
   const inputRef = useRef<HTMLInputElement | null>(null)
+
+  useEffect(() => {
+    try {
+      const f = localStorage.getItem('ayin-reader-font')
+      if (f === 'serif' || f === 'sans') {
+        setReaderFont(f)
+        document.documentElement.setAttribute('data-ayin-font', f)
+      }
+      const s = localStorage.getItem('ayin-reader-fontsize')
+      if (s === 'md' || s === 'lg' || s === 'xl') {
+        setReaderSize(s)
+        document.documentElement.setAttribute('data-ayin-fontsize', s)
+      }
+    } catch {}
+  }, [])
 
   const commands = useMemo<CommandItem[]>(
     () => [
@@ -132,6 +149,52 @@ export const CommandPaletteWidget = () => {
           window.dispatchEvent(new CustomEvent('ayin:wallpaper-toggle')),
       },
       {
+        id: 'reader-font',
+        group: '视觉与主题',
+        title:
+          readerFont === 'sans'
+            ? '阅读排版：切换为「衬线书卷体 (Serif)」'
+            : '阅读排版：切换为「现代黑体 (Sans)」',
+        subtitle: '类余白杂志阅读体验 · 实时改变文章字体风格',
+        keywords: 'font serif sans typography 字体 衬线 黑体 排版 阅读',
+        icon: 'Aa',
+        run: () => {
+          const next = readerFont === 'sans' ? 'serif' : 'sans'
+          setReaderFont(next)
+          document.documentElement.setAttribute('data-ayin-font', next)
+          try {
+            localStorage.setItem('ayin-reader-font', next)
+          } catch {}
+        },
+      },
+      {
+        id: 'reader-size',
+        group: '视觉与主题',
+        title: `阅读字号：当前「${readerSize === 'md' ? '标准' : readerSize === 'lg' ? '舒适偏大' : '护眼大号'}」（点击切换）`,
+        subtitle: '在标准 / 舒适偏大 / 护眼大号三档之间循环切换',
+        keywords: 'size fontsize reading 字号 大小 护眼 排版',
+        icon: '↕',
+        run: () => {
+          const next: 'md' | 'lg' | 'xl' =
+            readerSize === 'md' ? 'lg' : readerSize === 'lg' ? 'xl' : 'md'
+          setReaderSize(next)
+          document.documentElement.setAttribute('data-ayin-fontsize', next)
+          try {
+            localStorage.setItem('ayin-reader-fontsize', next)
+          } catch {}
+        },
+      },
+      {
+        id: 'focus-pomodoro',
+        group: '音乐与桌宠',
+        title: '专注工具：打开 / 关闭「番茄专注钟」',
+        subtitle: '25分钟专注 / 5分钟小憩 · 搭配轻音乐沉浸创作',
+        keywords: 'pomodoro timer focus 番茄 专注 计时器',
+        icon: '⏱',
+        run: () =>
+          window.dispatchEvent(new CustomEvent('ayin:pomodoro-toggle')),
+      },
+      {
         id: 'music-toggle',
         group: '音乐与桌宠',
         title: '音乐：播放 / 暂停',
@@ -193,7 +256,7 @@ export const CommandPaletteWidget = () => {
           window.dispatchEvent(new CustomEvent('ayin:pet-toggle-hide')),
       },
     ],
-    [resolvedTheme, router, setTheme],
+    [readerFont, readerSize, resolvedTheme, router, setTheme],
   )
 
   const filtered = useMemo(() => {

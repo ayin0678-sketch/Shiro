@@ -206,3 +206,102 @@
     animation: none !important;
   }
 }
+
+/* Yohaku-inspired Editorial Article Typography & Reader Preferences */
+html[data-ayin-font='serif'] article,
+html[data-ayin-font='serif'] .prose {
+  font-family: var(--font-serif), 'Noto Serif SC', 'Songti SC', Georgia, serif;
+}
+
+html[data-ayin-fontsize='lg'] article.prose,
+html[data-ayin-fontsize='lg'] .prose {
+  font-size: 1.08rem;
+  line-height: 1.95;
+}
+
+html[data-ayin-fontsize='xl'] article.prose,
+html[data-ayin-fontsize='xl'] .prose {
+  font-size: 1.16rem;
+  line-height: 2.02;
+}
+
+article.prose,
+.shiro-prose,
+.prose {
+  line-height: 1.88;
+  letter-spacing: 0.012em;
+  text-autospace: normal;
+}
+
+article.prose p,
+.prose p {
+  margin-top: 1.15em;
+  margin-bottom: 1.15em;
+}
+
+article.prose h2,
+.prose h2 {
+  position: relative;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px dashed rgba(161, 161, 170, 0.28);
+  scroll-margin-top: 5.5rem;
+}
+
+article.prose h3,
+.prose h3 {
+  scroll-margin-top: 5.5rem;
+}
+
+article.prose blockquote,
+.prose blockquote {
+  border-left: 3px solid var(--color-accent, #39c5bb);
+  background: rgba(57, 197, 187, 0.06);
+  border-radius: 0 0.75rem 0.75rem 0;
+  padding: 0.8rem 1.1rem;
+  font-style: normal;
+}
+
+[data-theme='dark'] article.prose blockquote,
+[data-theme='dark'] .prose blockquote {
+  background: rgba(57, 197, 187, 0.09);
+}
+
+article.prose :not(pre) > code,
+.prose :not(pre) > code {
+  border-radius: 0.4rem;
+  padding: 0.14em 0.42em;
+  font-size: 0.88em;
+  background: rgba(57, 197, 187, 0.12);
+  color: var(--color-accent, #0f766e);
+}
+
+article.prose pre,
+.prose pre {
+  border-radius: 0.9rem;
+  border: 1px solid rgba(161, 161, 170, 0.22);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+article.prose img,
+.prose img {
+  border-radius: 0.85rem;
+  transition: transform 280ms ease, box-shadow 280ms ease;
+}
+
+article.prose img:hover,
+.prose img:hover {
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+}
+
+article.prose hr,
+.prose hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent,
+    rgba(57, 197, 187, 0.45),
+    transparent
+  );
+  margin: 2.2rem 0;
+}

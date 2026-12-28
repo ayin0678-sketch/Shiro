@@ -9,6 +9,7 @@ import { Link } from '~/i18n/navigation'
 import { apiClient } from '~/lib/request'
 import { useAggregationSelector } from '~/providers/root/aggregation-data-provider'
 
+import { GitHubActivityCard } from './GitHubActivityCard'
 import { GlobeWeatherCard } from './GlobeWeatherCard'
 import { NowAndStackCard } from './NowAndStackCard'
 import { SpotlightCard } from './SpotlightCard'
@@ -779,6 +780,9 @@ export const MiniCalendarWidget = () => {
           <NowAndStackCard />
         </div>
       </div>
+
+      {/* ROW 3 — Full-Width GitHub Activity Heatmap & Live Repo Showcase */}
+      <GitHubActivityCard />
     </section>
   )
 }
