@@ -6,6 +6,8 @@ import { getQueryClient } from '~/lib/query-client.server'
 import { apiClient } from '~/lib/request'
 import { definePrerenderPage, requestErrorHandler } from '~/lib/request.server'
 
+import { MiniCalendarWidget } from '~/components/widgets/ayin/MiniCalendarWidget'
+
 import { ActivityScreen } from './components/ActivityScreen'
 import { Hero } from './components/Hero'
 import { HomePageTimeLine } from './components/HomePageTimeLine'
@@ -38,6 +40,7 @@ export default definePrerenderPage()({
       <QueryHydrate state={dehydrateState}>
         <Hero />
         <ActivityScreen />
+        <MiniCalendarWidget />
         <HomePageTimeLine />
         <Windsock />
         {props.children}
