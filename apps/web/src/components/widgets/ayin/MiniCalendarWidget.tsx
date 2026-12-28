@@ -9,6 +9,10 @@ import { Link } from '~/i18n/navigation'
 import { apiClient } from '~/lib/request'
 import { useAggregationSelector } from '~/providers/root/aggregation-data-provider'
 
+import { GlobeWeatherCard } from './GlobeWeatherCard'
+import { NowAndStackCard } from './NowAndStackCard'
+import { SpotlightCard } from './SpotlightCard'
+
 interface CalendarTodo {
   id: string
   date: string
@@ -18,7 +22,15 @@ interface CalendarTodo {
 
 const TODO_KEY = 'ayin-blog-calendar-todos'
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
-const WEEKDAY_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const WEEKDAY_NAMES = [
+  '星期日',
+  '星期一',
+  '星期二',
+  '星期三',
+  '星期四',
+  '星期五',
+  '星期六',
+]
 const QUOTES = [
   '把喜欢的事情，一点一点做成生活。',
   '保持好奇，保持热爱，奔赴下一场山海。',
@@ -97,10 +109,10 @@ function getGreeting(hour: number) {
 }
 
 export const MiniCalendarWidget = () => {
-  const [now, setNow] = useState<Date>(() => new Date())
-  const [mounted, setMounted] = useState(false)
-  const [viewYear, setViewYear] = useState(() => new Date().getFullYear())
-  const [viewMonth, setViewMonth] = useState(() => new Date().getMonth())
+  // Use null on SSR to completely eliminate React #418 timezone hydration mismatch
+  const [now, setNow] = useState<Date | null>(null)
+  const [viewYear, setViewYear] = useState(2026)
+  const [viewMonth, setViewMonth] = useState(11)
   const [todos, setTodos] = useState<CalendarTodo[]>([])
   const [editingDate, setEditingDate] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string>('')
@@ -117,7 +129,6 @@ export const MiniCalendarWidget = () => {
   })
 
   useEffect(() => {
-    setMounted(true)
     const current = new Date()
     setNow(current)
     setViewYear(current.getFullYear())
@@ -214,16 +225,18 @@ export const MiniCalendarWidget = () => {
     return list
   }, [viewYear, viewMonth])
 
-  const todayKey = toDateKey(now)
+  const todayKey = now ? toDateKey(now) : ''
   const tomorrowKey = useMemo(() => {
+    if (!now) return ''
     const t = new Date(now)
     t.setDate(t.getDate() + 1)
     return toDateKey(t)
   }, [now])
 
-  const todayLunar = useMemo(() => getLunar(now), [now])
+  const todayLunar = useMemo(() => (now ? getLunar(now) : null), [now])
 
   const yearProgress = useMemo(() => {
+    if (!now) return 0
     const start = new Date(now.getFullYear(), 0, 1).getTime()
     const end = new Date(now.getFullYear() + 1, 0, 1).getTime()
     const pct = ((now.getTime() - start) / (end - start)) * 100
@@ -231,6 +244,7 @@ export const MiniCalendarWidget = () => {
   }, [now])
 
   const daysToNewYear = useMemo(() => {
+    if (!now) return 0
     const nextNY = new Date(now.getFullYear() + 1, 0, 1)
     const todayStart = new Date(
       now.getFullYear(),
@@ -303,67 +317,58 @@ export const MiniCalendarWidget = () => {
     if (val === todayKey) return '今天'
     if (val === tomorrowKey) return '明天'
     const [y, m, d] = val.split('-')
-    return Number(y) === now.getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`
+    return now && Number(y) === now.getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`
   }
 
-  const hh = String(now.getHours()).padStart(2, '0')
-  const mm = String(now.getMinutes()).padStart(2, '0')
-  const ss = String(now.getSeconds()).padStart(2, '0')
+  const hh = now ? String(now.getHours()).padStart(2, '0') : '--'
+  const mm = now ? String(now.getMinutes()).padStart(2, '0') : '--'
+  const ss = now ? String(now.getSeconds()).padStart(2, '0') : '--'
 
   return (
     <section
-      className="mx-auto mt-16 w-full max-w-6xl px-4 lg:px-8"
+      className="mx-auto mt-16 w-full max-w-6xl space-y-5 px-4 lg:px-8"
       aria-label="空间仪表盘与日历"
     >
+      {/* ROW 1 — 7:5 Asymmetric Modern Bento */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
-        {/* LEFT COLUMN (7 cols): Modern Editorial Bento Stack */}
+        {/* LEFT COLUMN (7 cols) */}
         <div className="flex flex-col gap-5 lg:col-span-7">
           {/* Top-Left Bento: Live Clock + Year Progress + Daily Quote */}
-          <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md transition dark:border-zinc-800/80 dark:bg-zinc-900/70">
+          <SpotlightCard className="p-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-200">
                 <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
                 <span>
-                  {mounted ? getGreeting(now.getHours()) : '你好'}，
-                  {siteOwnerName}
+                  {now ? getGreeting(now.getHours()) : '你好'}，{siteOwnerName}
                 </span>
               </div>
               <span className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                {now.getFullYear()}年{now.getMonth() + 1}月{now.getDate()}日 ·{' '}
-                {WEEKDAY_NAMES[now.getDay()]}
-                {todayLunar.label
-                  ? ` · 农历${todayLunar.monthLabel}${todayLunar.label}`
-                  : ''}
+                {now
+                  ? `${now.getFullYear()}年${now.getMonth() + 1}月${now.getDate()}日 · ${WEEKDAY_NAMES[now.getDay()]}${todayLunar?.label ? ` · 农历${todayLunar.monthLabel}${todayLunar.label}` : ''}`
+                  : '同步本地时间...'}
               </span>
             </div>
 
             <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
               <div className="font-mono text-4xl font-semibold tracking-tight text-zinc-900 tabular-nums sm:text-5xl dark:text-zinc-50">
-                {mounted ? (
-                  <>
-                    <span>{hh}</span>
-                    <span className="mx-0.5 opacity-45">:</span>
-                    <span>{mm}</span>
-                    <span className="ml-1.5 text-xl font-normal text-zinc-400 dark:text-zinc-500">
-                      {ss}
-                    </span>
-                  </>
-                ) : (
-                  '--:--'
-                )}
+                <span>{hh}</span>
+                <span className="mx-0.5 opacity-45">:</span>
+                <span>{mm}</span>
+                <span className="ml-1.5 text-xl font-normal text-zinc-400 dark:text-zinc-500">
+                  {ss}
+                </span>
               </div>
 
               <div className="text-right">
                 <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
-                  {now.getFullYear()} 年已走过
+                  {now ? `${now.getFullYear()} 年已走过` : '年度进度'}
                 </div>
                 <div className="text-lg font-semibold text-accent tabular-nums">
-                  {yearProgress.toFixed(1)}%
+                  {now ? `${yearProgress.toFixed(1)}%` : '--%'}
                 </div>
               </div>
             </div>
 
-            {/* Hairline Year Progress Bar */}
             <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
               <div
                 className="h-full rounded-full bg-accent transition-all duration-700"
@@ -371,7 +376,6 @@ export const MiniCalendarWidget = () => {
               />
             </div>
 
-            {/* Subtle Daily Quote Strip */}
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/90">
               <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
                 “{QUOTES[quoteIdx]}”
@@ -399,12 +403,12 @@ export const MiniCalendarWidget = () => {
                 </svg>
               </button>
             </div>
-          </div>
+          </SpotlightCard>
 
           {/* Bottom-Left Split Bento: Upcoming DDL + Space Pulse */}
           <div className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
             {/* DDL Todo Bento Card */}
-            <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white/80 p-5 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/70">
+            <SpotlightCard className="p-5">
               <div className="mb-3 flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
@@ -426,7 +430,7 @@ export const MiniCalendarWidget = () => {
                   )}
                   <button
                     type="button"
-                    onClick={() => openEditor(todayKey)}
+                    onClick={() => openEditor(todayKey || toDateKey(new Date()))}
                     className="rounded-md bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent transition hover:bg-accent/20"
                   >
                     + 新建
@@ -494,7 +498,7 @@ export const MiniCalendarWidget = () => {
                 <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
                   {visibleTodos.map((todo) => {
                     const tone =
-                      todo.date < todayKey
+                      todayKey && todo.date < todayKey
                         ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300'
                         : todo.date === todayKey
                           ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300'
@@ -532,220 +536,235 @@ export const MiniCalendarWidget = () => {
                   })}
                 </div>
               )}
-            </div>
+            </SpotlightCard>
 
             {/* Space Pulse & Quick Links Bento Card */}
-            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-5 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/70">
-              <div>
-                <div className="mb-3 flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-                    空间概览
-                  </h3>
-                  <span className="rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent tabular-nums">
-                    元旦倒计时 {daysToNewYear} 天
-                  </span>
+            <SpotlightCard className="p-5">
+              <div className="flex flex-1 flex-col justify-between">
+                <div>
+                  <div className="mb-3 flex items-center justify-between">
+                    <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                      空间概览
+                    </h3>
+                    <span className="rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent tabular-nums">
+                      {now ? `元旦倒计时 ${daysToNewYear} 天` : '元旦倒计时'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                      <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
+                        {totalPosts}
+                      </div>
+                      <div className="text-[10px] text-zinc-400">近一年文稿</div>
+                    </div>
+                    <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                      <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
+                        {totalNotes}
+                      </div>
+                      <div className="text-[10px] text-zinc-400">近一年手记</div>
+                    </div>
+                    <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                      <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
+                        {categoryCount}
+                      </div>
+                      <div className="text-[10px] text-zinc-400">专栏分类</div>
+                    </div>
+                  </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-2 text-center">
-                  <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
-                    <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
-                      {totalPosts}
-                    </div>
-                    <div className="text-[10px] text-zinc-400">近一年文稿</div>
-                  </div>
-                  <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
-                    <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
-                      {totalNotes}
-                    </div>
-                    <div className="text-[10px] text-zinc-400">近一年手记</div>
-                  </div>
-                  <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
-                    <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
-                      {categoryCount}
-                    </div>
-                    <div className="text-[10px] text-zinc-400">专栏分类</div>
-                  </div>
+                <div className="mt-4 flex flex-wrap gap-1.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/90">
+                  <Link
+                    href="/posts"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    文稿
+                  </Link>
+                  <Link
+                    href="/notes"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    手记
+                  </Link>
+                  <Link
+                    href="/timeline"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    时间线
+                  </Link>
+                  <a
+                    href="https://api.ayin123.online/proxy/qaqdmin"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    后台管理 ↗
+                  </a>
                 </div>
               </div>
-
-              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/90">
-                <Link
-                  href="/posts"
-                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
-                >
-                  文稿
-                </Link>
-                <Link
-                  href="/notes"
-                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
-                >
-                  手记
-                </Link>
-                <Link
-                  href="/timeline"
-                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
-                >
-                  时间线
-                </Link>
-                <a
-                  href="https://api.ayin123.online/proxy/qaqdmin"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
-                >
-                  后台管理 ↗
-                </a>
-              </div>
-            </div>
+            </SpotlightCard>
           </div>
         </div>
 
         {/* RIGHT COLUMN (5 cols): Anchored Full-Height Sleek Lunar Calendar */}
         <div className="flex lg:col-span-5">
-          <div className="flex w-full flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-5 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/70">
-            <div>
-              {/* Calendar Header */}
-              <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800/90">
-                <div className="flex items-center gap-2">
-                  <strong className="text-sm font-semibold tracking-wide text-zinc-800 tabular-nums dark:text-zinc-100">
-                    {viewYear} 年 {viewMonth + 1} 月
-                  </strong>
-                  <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500 tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
-                    本月 {postsThisMonth} 篇
-                  </span>
-                </div>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => changeMonth(-1)}
-                    aria-label="上个月"
-                    className="flex size-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="size-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                    >
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={jumpToday}
-                    className="rounded-lg bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-accent/15 hover:text-accent dark:bg-zinc-800 dark:text-zinc-300"
-                  >
-                    今天
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => changeMonth(1)}
-                    aria-label="下个月"
-                    className="flex size-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="size-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </button>
-                </div>
-              </div>
-
-              {/* Weekday Labels */}
-              <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
-                {WEEKDAYS.map((w) => (
-                  <span key={w}>{w}</span>
-                ))}
-              </div>
-
-              {/* Calendar Grid */}
-              <div className="grid grid-cols-7 gap-1 text-center">
-                {cells.map((cell) => {
-                  const key = toDateKey(cell.date)
-                  const lunar = getLunar(cell.date)
-                  const solarKey = `${cell.date.getMonth() + 1}-${cell.day}`
-                  const lunarKey = `${lunar.month}-${lunar.day}`
-                  const festival =
-                    SOLAR_FESTIVALS[solarKey] || LUNAR_FESTIVALS[lunarKey] || ''
-                  const isToday = !cell.outside && key === todayKey
-                  const hasTodo = activeTodos.some((t) => t.date === key)
-                  const hasPost = postDateSet.has(key)
-
-                  return (
+          <SpotlightCard className="w-full p-5">
+            <div className="flex flex-1 flex-col justify-between">
+              <div>
+                <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800/90">
+                  <div className="flex items-center gap-2">
+                    <strong className="text-sm font-semibold tracking-wide text-zinc-800 tabular-nums dark:text-zinc-100">
+                      {viewYear} 年 {viewMonth + 1} 月
+                    </strong>
+                    <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500 tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
+                      本月 {postsThisMonth} 篇
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1">
                     <button
-                      key={key}
                       type="button"
-                      onClick={() => openEditor(key)}
-                      title={`${key}${festival ? ` · ${festival}` : ` · ${lunar.label}`}（点击添加待办）`}
-                      className={clsx(
-                        'relative flex h-11 flex-col items-center justify-center rounded-xl border text-xs tabular-nums transition',
-                        isToday
-                          ? 'border-accent bg-accent text-white shadow-sm'
-                          : cell.outside
-                            ? 'border-transparent text-zinc-300 dark:text-zinc-700'
-                            : 'border-transparent text-zinc-700 hover:border-zinc-200 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80',
-                        hasTodo && !isToday && 'border-accent/50 bg-accent/5',
-                      )}
+                      onClick={() => changeMonth(-1)}
+                      aria-label="上个月"
+                      className="flex size-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
                     >
-                      <span
-                        className={clsx(
-                          'text-[13px] leading-4 font-medium',
-                          festival && !isToday && !cell.outside && 'text-accent',
-                        )}
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="size-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
                       >
-                        {cell.day}
-                      </span>
-                      <span
+                        <path d="m15 18-6-6 6-6" />
+                      </svg>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={jumpToday}
+                      className="rounded-lg bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-accent/15 hover:text-accent dark:bg-zinc-800 dark:text-zinc-300"
+                    >
+                      今天
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => changeMonth(1)}
+                      aria-label="下个月"
+                      className="flex size-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        className="size-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                  {WEEKDAYS.map((w) => (
+                    <span key={w}>{w}</span>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-7 gap-1 text-center">
+                  {cells.map((cell) => {
+                    const key = toDateKey(cell.date)
+                    const lunar = now ? getLunar(cell.date) : null
+                    const solarKey = `${cell.date.getMonth() + 1}-${cell.day}`
+                    const lunarKey = lunar ? `${lunar.month}-${lunar.day}` : ''
+                    const festival =
+                      SOLAR_FESTIVALS[solarKey] ||
+                      (lunarKey ? LUNAR_FESTIVALS[lunarKey] : '') ||
+                      ''
+                    const isToday = Boolean(todayKey) && !cell.outside && key === todayKey
+                    const hasTodo = activeTodos.some((t) => t.date === key)
+                    const hasPost = postDateSet.has(key)
+
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => openEditor(key)}
+                        title={`${key}${festival ? ` · ${festival}` : lunar ? ` · ${lunar.label}` : ''}（点击添加待办）`}
                         className={clsx(
-                          'max-w-full truncate text-[9px] leading-3',
+                          'relative flex h-11 flex-col items-center justify-center rounded-xl border text-xs tabular-nums transition',
                           isToday
-                            ? 'text-white/85'
-                            : festival
-                              ? 'text-accent'
-                              : 'text-zinc-400 dark:text-zinc-500',
+                            ? 'border-accent bg-accent text-white shadow-sm'
+                            : cell.outside
+                              ? 'border-transparent text-zinc-300 dark:text-zinc-700'
+                              : 'border-transparent text-zinc-700 hover:border-zinc-200 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80',
+                          hasTodo && !isToday && 'border-accent/50 bg-accent/5',
                         )}
                       >
-                        {festival || lunar.label}
-                      </span>
-                      {(hasTodo || hasPost) && (
                         <span
                           className={clsx(
-                            'absolute bottom-0.5 size-1 rounded-full',
-                            isToday
-                              ? 'bg-white'
-                              : hasPost
-                                ? 'bg-emerald-500'
-                                : 'bg-accent',
+                            'text-[13px] leading-4 font-medium',
+                            festival &&
+                              !isToday &&
+                              !cell.outside &&
+                              'text-accent',
                           )}
-                        />
-                      )}
-                    </button>
-                  )
-                })}
+                        >
+                          {cell.day}
+                        </span>
+                        <span
+                          className={clsx(
+                            'max-w-full truncate text-[9px] leading-3',
+                            isToday
+                              ? 'text-white/85'
+                              : festival
+                                ? 'text-accent'
+                                : 'text-zinc-400 dark:text-zinc-500',
+                          )}
+                        >
+                          {festival || lunar?.label || ''}
+                        </span>
+                        {(hasTodo || hasPost) && (
+                          <span
+                            className={clsx(
+                              'absolute bottom-0.5 size-1 rounded-full',
+                              isToday
+                                ? 'bg-white'
+                                : hasPost
+                                  ? 'bg-emerald-500'
+                                  : 'bg-accent',
+                            )}
+                          />
+                        )}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
-            </div>
 
-            {/* Subtle Footer Legend */}
-            <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-[10px] text-zinc-400 dark:border-zinc-800/90 dark:text-zinc-500">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex items-center gap-1">
-                  <i className="size-1.5 rounded-full bg-accent" />
-                  今天 / 待办
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <i className="size-1.5 rounded-full bg-emerald-500" />
-                  文章更新
-                </span>
+              <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-[10px] text-zinc-400 dark:border-zinc-800/90 dark:text-zinc-500">
+                <div className="flex items-center gap-3">
+                  <span className="inline-flex items-center gap-1">
+                    <i className="size-1.5 rounded-full bg-accent" />
+                    今天 / 待办
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <i className="size-1.5 rounded-full bg-emerald-500" />
+                    文章更新
+                  </span>
+                </div>
+                <span>点击日期添加待办</span>
               </div>
-              <span>点击日期添加待办</span>
             </div>
-          </div>
+          </SpotlightCard>
+        </div>
+      </div>
+
+      {/* ROW 2 — Mirrored 5:7 Asymmetric Bento (3D Globe + Weather | Now + Marquee) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+        <div className="lg:col-span-5">
+          <GlobeWeatherCard />
+        </div>
+        <div className="lg:col-span-7">
+          <NowAndStackCard />
         </div>
       </div>
     </section>
