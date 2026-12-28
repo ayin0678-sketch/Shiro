@@ -4,250 +4,325 @@ import clsx from 'clsx'
 import type { PointerEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
-type PetMotion = 'walk' | 'peek' | 'run'
-type PetMode = 'animated' | 'static'
+type PetMotion = 'walk' | 'run' | 'peek' | 'sleep'
 
-interface PetState {
+interface PetPrefs {
   size: number
   speed: number
-  auto: boolean
-  mode: PetMode
+  autoRoam: boolean
+  followMouse: boolean
   hidden: boolean
-  position: { x: number; y: number } | null
 }
 
-const STORAGE_KEY = 'ayin-hoshi-pet-v1'
+const STORAGE_KEY = 'ayin-hoshi-pet-v2'
 const SPEECHES = [
   '摸摸头～',
   '今天也要开心呀 ♡',
-  '喵呜～',
-  '欢迎来到 ayin 的小窝呀 ✨',
-  '要不要一起听首歌发发呆？',
+  '喵呜～在巡逻你的小窝呢！',
+  '要不要开启「跟随鼠标」陪你逛逛？',
+  '点我齿轮可以换动作哦 ✨',
 ]
+
+const SPRITE_MAP: Record<PetMotion, string> = {
+  walk: '/pet/pet-walk.png',
+  run: '/pet/pet-run.png',
+  peek: '/pet/hoshi-pet.png',
+  sleep: '/pet/pet-sleep.png',
+}
 
 const clamp = (val: number, min: number, max: number) =>
   Math.max(min, Math.min(max, val))
 
 export const HoshiPetWidget = () => {
   const rootRef = useRef<HTMLDivElement | null>(null)
+  const artRef = useRef<HTMLDivElement | null>(null)
+  const fxRef = useRef<HTMLDivElement | null>(null)
+
   const [motion, setMotion] = useState<PetMotion>('walk')
-  const [direction, setDirection] = useState<-1 | 1>(-1)
   const [panelOpen, setPanelOpen] = useState(false)
   const [speech, setSpeech] = useState('')
   const [speechVisible, setSpeechVisible] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
-  const [footprints, setFootprints] = useState<number[]>([])
-  const [pos, setPos] = useState({ x: 0, y: 0 })
   const [ready, setReady] = useState(false)
 
-  const [state, setState] = useState<PetState>({
-    size: 136,
+  const [prefs, setPrefs] = useState<PetPrefs>({
+    size: 132,
     speed: 1,
-    auto: true,
-    mode: 'animated',
+    autoRoam: true,
+    followMouse: false,
     hidden: false,
-    position: null,
   })
 
-  const stateRef = useRef(state)
+  // Imperative physics refs (NEVER cause React re-renders during movement!)
+  const prefsRef = useRef(prefs)
   const motionRef = useRef<PetMotion>(motion)
-  const dirRef = useRef<-1 | 1>(direction)
-  const posRef = useRef(pos)
   const panelRef = useRef(panelOpen)
-  const velRef = useRef(0)
-  const nextMotionRef = useRef(0)
-  const manualUntilRef = useRef(0)
+  const posRef = useRef({ x: 0, y: 0 })
+  const dirRef = useRef<-1 | 1>(-1) // -1 faces LEFT (native sprite direction), +1 flips RIGHT
+  const velRef = useRef({ vx: 0, vy: 0 })
+  const mouseRef = useRef<{ x: number; y: number } | null>(null)
+  const nextDecisionRef = useRef(0)
+  const manualLockUntilRef = useRef(0)
   const footTimerRef = useRef(0)
   const speechTimerRef = useRef<number | null>(null)
   const dragRef = useRef<{
     id: number
     startX: number
     startY: number
-    x: number
-    y: number
+    originX: number
+    originY: number
     moved: boolean
   } | null>(null)
 
-  stateRef.current = state
+  prefsRef.current = prefs
   motionRef.current = motion
-  dirRef.current = direction
-  posRef.current = pos
   panelRef.current = panelOpen
 
-  const persist = (next: PetState) => {
-    setState(next)
-    stateRef.current = next
+  const applyTransform = () => {
+    if (!rootRef.current) return
+    const { x, y } = posRef.current
+    rootRef.current.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`
+  }
+
+  const applyFacing = (dir: -1 | 1) => {
+    dirRef.current = dir
+    if (!artRef.current) return
+    // Sprites face LEFT naturally; scaleX(-1) flips them cleanly to face RIGHT
+    artRef.current.style.transform = `scaleX(${dir === 1 ? -1 : 1})`
+  }
+
+  const spawnSparkle = (symbol = '✧') => {
+    if (!fxRef.current) return
+    const el = document.createElement('span')
+    el.className = 'ayin-pet-footprint'
+    el.textContent = symbol
+    el.style.left = `${42 + Math.random() * 16}%`
+    fxRef.current.appendChild(el)
+    window.setTimeout(() => el.remove(), 1250)
+  }
+
+  const persist = (next: PetPrefs) => {
+    setPrefs(next)
+    prefsRef.current = next
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
     } catch {}
   }
 
   const say = (msg: string) => {
-    if (stateRef.current.hidden) return
+    if (prefsRef.current.hidden) return
     setSpeech(msg)
     setSpeechVisible(true)
     if (speechTimerRef.current) window.clearTimeout(speechTimerRef.current)
     speechTimerRef.current = window.setTimeout(
       () => setSpeechVisible(false),
-      2100,
+      2300,
     )
   }
 
-  const triggerMotion = (next: PetMotion, duration = 3000) => {
-    setMotion(next)
-    motionRef.current = next
-    velRef.current = 0
-    manualUntilRef.current = next === 'peek' ? performance.now() + duration : 0
-    nextMotionRef.current = performance.now() + duration + 350
+  const switchMotion = (next: PetMotion, lockMs = 0) => {
+    if (motionRef.current !== next) {
+      motionRef.current = next
+      setMotion(next)
+    }
+    if (lockMs > 0) {
+      manualLockUntilRef.current = performance.now() + lockMs
+      nextDecisionRef.current = performance.now() + lockMs + 800
+    }
   }
 
   useEffect(() => {
-    const reduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches
-    const defaultSize = window.innerWidth <= 640 ? 116 : 138
-    let saved: Partial<PetState> = {}
+    const defaultSize = window.innerWidth <= 640 ? 112 : 132
+    let saved: Partial<PetPrefs> = {}
     try {
       saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}
     } catch {}
 
-    const initState: PetState = {
+    const initPrefs: PetPrefs = {
       size: Number.isFinite(saved.size)
-        ? clamp(Number(saved.size), 96, 200)
+        ? clamp(Number(saved.size), 96, 190)
         : defaultSize,
       speed: Number.isFinite(saved.speed)
-        ? clamp(Number(saved.speed), 0.5, 1.7)
+        ? clamp(Number(saved.speed), 0.5, 1.8)
         : 1,
-      auto: typeof saved.auto === 'boolean' ? saved.auto : !reduced,
-      mode:
-        saved.mode === 'static' || saved.mode === 'animated'
-          ? saved.mode
-          : reduced
-            ? 'static'
-            : 'animated',
+      autoRoam: typeof saved.autoRoam === 'boolean' ? saved.autoRoam : true,
+      followMouse: Boolean(saved.followMouse),
       hidden: Boolean(saved.hidden),
-      position:
-        saved.position &&
-        Number.isFinite(saved.position.x) &&
-        Number.isFinite(saved.position.y)
-          ? saved.position
-          : null,
     }
 
-    const initX = initState.position
-      ? clamp(initState.position.x, 4, window.innerWidth - initState.size - 4)
-      : window.innerWidth - initState.size - 18
-    const initY = initState.position
-      ? clamp(initState.position.y, 4, window.innerHeight - initState.size - 4)
-      : window.innerHeight - initState.size - 12
-
-    setState(initState)
-    stateRef.current = initState
-    setPos({ x: initX, y: initY })
-    posRef.current = { x: initX, y: initY }
-    nextMotionRef.current = performance.now() + 3600
+    setPrefs(initPrefs)
+    prefsRef.current = initPrefs
+    posRef.current = {
+      x: Math.max(16, window.innerWidth - initPrefs.size - 24),
+      y: Math.max(16, window.innerHeight - initPrefs.size - 14),
+    }
+    nextDecisionRef.current = performance.now() + 4500
     setReady(true)
 
-    const onResize = () => {
-      const s = stateRef.current
-      const nx = clamp(
-        posRef.current.x,
-        4,
-        Math.max(4, window.innerWidth - s.size - 4),
-      )
-      const ny = clamp(
-        posRef.current.y,
-        4,
-        Math.max(4, window.innerHeight - s.size - 4),
-      )
-      posRef.current = { x: nx, y: ny }
-      setPos({ x: nx, y: ny })
+    // Preload all 4 pose sprites so switching poses is instantaneous with zero flicker
+    Object.values(SPRITE_MAP).forEach((src) => {
+      const img = new window.Image()
+      img.src = src
+    })
+
+    const onMouseMove = (e: MouseEvent) => {
+      mouseRef.current = { x: e.clientX, y: e.clientY }
     }
+    const onResize = () => {
+      const s = prefsRef.current.size
+      posRef.current.x = clamp(
+        posRef.current.x,
+        8,
+        Math.max(8, window.innerWidth - s - 8),
+      )
+      posRef.current.y = clamp(
+        posRef.current.y,
+        8,
+        Math.max(8, window.innerHeight - s - 8),
+      )
+      applyTransform()
+    }
+
+    window.addEventListener('mousemove', onMouseMove, { passive: true })
     window.addEventListener('resize', onResize)
 
     let rafId = 0
     let lastTime = performance.now()
+
     const tick = (time: number) => {
       const dt = Math.min(0.05, Math.max(0, (time - lastTime) / 1000))
       lastTime = time
-      const s = stateRef.current
+
+      const p = prefsRef.current
+      const w = window.innerWidth
+      const h = window.innerHeight
+
       if (
+        rootRef.current &&
         !dragRef.current &&
         !panelRef.current &&
-        !s.hidden &&
-        s.auto &&
-        s.mode === 'animated' &&
+        !p.hidden &&
         !document.hidden
       ) {
-        if (time >= nextMotionRef.current && time >= manualUntilRef.current) {
-          if (motionRef.current === 'peek') {
-            const nextDir: -1 | 1 = Math.random() < 0.5 ? -1 : 1
-            dirRef.current = nextDir
-            setDirection(nextDir)
-            triggerMotion(
-              Math.random() < 0.25 ? 'run' : 'walk',
-              2800 + Math.random() * 2800,
-            )
+        if (p.followMouse && mouseRef.current) {
+          // Follow Mouse Mode: smoothly chase cursor across the entire viewport!
+          const targetX = clamp(
+            mouseRef.current.x - p.size * 0.5,
+            8,
+            Math.max(8, w - p.size - 8),
+          )
+          const targetY = clamp(
+            mouseRef.current.y - p.size * 0.5,
+            8,
+            Math.max(8, h - p.size - 8),
+          )
+          const dx = targetX - posRef.current.x
+          const dy = targetY - posRef.current.y
+          const dist = Math.hypot(dx, dy)
+
+          if (dist > 46) {
+            const isFar = dist > 200
+            switchMotion(isFar ? 'run' : 'walk')
+            applyFacing(dx >= 0 ? 1 : -1)
+            const moveSpeed = (isFar ? 175 : 95) * p.speed
+            posRef.current.x += (dx / dist) * moveSpeed * dt
+            posRef.current.y += (dy / dist) * moveSpeed * dt
+            applyTransform()
+
+            footTimerRef.current += dt
+            if (footTimerRef.current > (isFar ? 0.25 : 0.48)) {
+              footTimerRef.current = 0
+              spawnSparkle(isFar ? '✦' : '✧')
+            }
           } else {
-            triggerMotion('peek', 1600 + Math.random() * 1400)
+            switchMotion('peek')
           }
-        }
-
-        let target =
-          motionRef.current === 'peek' || time < manualUntilRef.current
-            ? 0
-            : dirRef.current *
-              38 *
-              s.speed *
-              (motionRef.current === 'run' ? 1.35 : 1)
-
-        if (
-          (posRef.current.x >= window.innerWidth - s.size - 16 && target > 0) ||
-          (posRef.current.x <= 12 && target < 0)
-        ) {
-          const flipped: -1 | 1 = dirRef.current === 1 ? -1 : 1
-          dirRef.current = flipped
-          setDirection(flipped)
-          target *= -1
-        }
-
-        velRef.current += (target - velRef.current) * Math.min(1, dt * 4.5)
-        const prevX = posRef.current.x
-        const nextX = clamp(
-          prevX + velRef.current * dt,
-          4,
-          Math.max(4, window.innerWidth - s.size - 4),
-        )
-        if (Math.abs(nextX - prevX) > 0.05) {
-          posRef.current = { x: nextX, y: posRef.current.y }
-          if (rootRef.current) {
-            rootRef.current.style.left = `${Math.round(nextX)}px`
+        } else if (p.autoRoam) {
+          // Autonomous Free Roaming Mode across the whole page!
+          if (
+            time >= nextDecisionRef.current &&
+            time >= manualLockUntilRef.current
+          ) {
+            const roll = Math.random()
+            if (motionRef.current === 'sleep' || motionRef.current === 'peek') {
+              const nextDir: -1 | 1 =
+                posRef.current.x < w * 0.25
+                  ? 1
+                  : posRef.current.x > w * 0.75
+                    ? -1
+                    : Math.random() < 0.5
+                      ? -1
+                      : 1
+              applyFacing(nextDir)
+              const nextMove: PetMotion = roll < 0.35 ? 'run' : 'walk'
+              switchMotion(nextMove)
+              nextDecisionRef.current = time + 3600 + Math.random() * 4400
+            } else {
+              const restMove: PetMotion = roll < 0.45 ? 'sleep' : 'peek'
+              switchMotion(restMove)
+              nextDecisionRef.current = time + 2600 + Math.random() * 2800
+            }
           }
-          footTimerRef.current += dt
-          if (footTimerRef.current > 0.55) {
-            footTimerRef.current = 0
-            const fid = Date.now() + Math.random()
-            setFootprints((prev) => [...prev.slice(-3), fid])
-            window.setTimeout(() => {
-              setFootprints((prev) => prev.filter((item) => item !== fid))
-            }, 1300)
+
+          // Move horizontally when walking or running
+          if (motionRef.current === 'walk' || motionRef.current === 'run') {
+            const baseSpeed = motionRef.current === 'run' ? 148 : 68
+            const targetVx = dirRef.current * baseSpeed * p.speed
+            velRef.current.vx +=
+              (targetVx - velRef.current.vx) * Math.min(1, dt * 6)
+
+            let nextX = posRef.current.x + velRef.current.vx * dt
+            const minX = 12
+            const maxX = Math.max(12, w - p.size - 12)
+
+            if (nextX <= minX) {
+              nextX = minX
+              applyFacing(1)
+              velRef.current.vx = Math.abs(velRef.current.vx)
+            } else if (nextX >= maxX) {
+              nextX = maxX
+              applyFacing(-1)
+              velRef.current.vx = -Math.abs(velRef.current.vx)
+            }
+
+            posRef.current.x = nextX
+            applyTransform()
+
+            footTimerRef.current += dt
+            const footInterval = motionRef.current === 'run' ? 0.28 : 0.52
+            if (footTimerRef.current > footInterval) {
+              footTimerRef.current = 0
+              spawnSparkle(motionRef.current === 'run' ? '✦' : '✧')
+            }
+          } else {
+            velRef.current.vx *= 0.85
           }
         }
       }
+
       rafId = window.requestAnimationFrame(tick)
     }
 
     rafId = window.requestAnimationFrame(tick)
     return () => {
       window.cancelAnimationFrame(rafId)
+      window.removeEventListener('mousemove', onMouseMove)
       window.removeEventListener('resize', onResize)
     }
   }, [])
 
+  // Apply initial DOM transform right after ready mounts rootRef
+  useEffect(() => {
+    if (ready) {
+      applyTransform()
+      applyFacing(dirRef.current)
+    }
+  }, [ready, prefs.hidden])
+
   if (!ready) return null
 
-  const currentWidth = state.hidden ? 52 : state.size
-  const currentHeight = state.hidden ? 52 : state.size
+  const currentW = prefs.hidden ? 50 : prefs.size
+  const currentH = prefs.hidden ? 50 : prefs.size
 
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return
@@ -256,11 +331,11 @@ export const HoshiPetWidget = () => {
       id: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      x: posRef.current.x,
-      y: posRef.current.y,
+      originX: posRef.current.x,
+      originY: posRef.current.y,
       moved: false,
     }
-    velRef.current = 0
+    velRef.current = { vx: 0, vy: 0 }
     setIsDragging(true)
     e.currentTarget.setPointerCapture(e.pointerId)
   }
@@ -272,10 +347,17 @@ export const HoshiPetWidget = () => {
     const dy = e.clientY - drag.startY
     if (Math.hypot(dx, dy) > 6) drag.moved = true
     if (!drag.moved) return
-    const nx = clamp(drag.x + dx, 4, window.innerWidth - state.size - 4)
-    const ny = clamp(drag.y + dy, 4, window.innerHeight - state.size - 4)
-    posRef.current = { x: nx, y: ny }
-    setPos({ x: nx, y: ny })
+    posRef.current.x = clamp(
+      drag.originX + dx,
+      4,
+      window.innerWidth - prefs.size - 4,
+    )
+    posRef.current.y = clamp(
+      drag.originY + dy,
+      4,
+      window.innerHeight - prefs.size - 4,
+    )
+    applyTransform()
   }
 
   const handlePointerUp = (e: PointerEvent<HTMLDivElement>) => {
@@ -285,25 +367,24 @@ export const HoshiPetWidget = () => {
     dragRef.current = null
     setIsDragging(false)
     if (moved) {
-      persist({ ...state, position: { ...posRef.current } })
-      triggerMotion('peek', 1500)
+      switchMotion('peek', 1800)
       say('把我放在这里啦～')
     } else {
-      triggerMotion('peek', 2200)
+      switchMotion('peek', 2400)
+      spawnSparkle('♡')
       say(SPEECHES[Math.floor(Math.random() * SPEECHES.length)])
     }
   }
 
   const resetCorner = () => {
-    const nx = window.innerWidth - state.size - 18
-    const ny = window.innerHeight - state.size - 12
-    posRef.current = { x: nx, y: ny }
-    setPos({ x: nx, y: ny })
-    dirRef.current = -1
-    setDirection(-1)
-    persist({ ...state, position: null })
-    triggerMotion('walk')
-    say('回到角落啦～')
+    posRef.current = {
+      x: Math.max(12, window.innerWidth - prefs.size - 24),
+      y: Math.max(12, window.innerHeight - prefs.size - 14),
+    }
+    applyTransform()
+    applyFacing(-1)
+    switchMotion('walk', 2500)
+    say('回到右下角啦～')
   }
 
   return (
@@ -311,24 +392,25 @@ export const HoshiPetWidget = () => {
       ref={rootRef}
       id="hoshi-pet"
       style={{
-        left: `${Math.round(pos.x)}px`,
-        top: `${Math.round(pos.y)}px`,
-        width: `${currentWidth}px`,
-        height: `${currentHeight}px`,
+        left: 0,
+        top: 0,
+        width: `${currentW}px`,
+        height: `${currentH}px`,
+        willChange: 'transform',
       }}
       className="pointer-events-none fixed z-40 select-none"
       aria-label="猫耳桌宠"
     >
-      {state.hidden ? (
+      {prefs.hidden ? (
         <button
           type="button"
           onClick={() => {
-            persist({ ...state, hidden: false })
+            persist({ ...prefs, hidden: false })
             say('我回来啦～')
           }}
           title="唤出桌宠"
           aria-label="唤出桌宠"
-          className="pointer-events-auto size-[52px] overflow-hidden rounded-full border border-purple-200 bg-white/95 p-1 shadow-[0_6px_18px_rgba(155,127,169,0.35)] transition hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900/95"
+          className="pointer-events-auto size-[50px] overflow-hidden rounded-full border border-zinc-200/90 bg-white/95 p-1 shadow-lg backdrop-blur-md transition hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900/95"
         >
           <img
             src="/pet/hoshi-pet.png"
@@ -343,7 +425,7 @@ export const HoshiPetWidget = () => {
             role="status"
             aria-live="polite"
             className={clsx(
-              'pointer-events-none absolute -top-9 left-1/2 w-max max-w-[210px] -translate-x-1/2 rounded-lg border border-pink-200/80 bg-white/95 px-3 py-1.5 text-xs text-purple-900 shadow-lg backdrop-blur-md transition-all duration-200 dark:border-purple-800/70 dark:bg-zinc-900/95 dark:text-purple-200',
+              'pointer-events-none absolute -top-9 left-1/2 w-max max-w-[220px] -translate-x-1/2 rounded-xl border border-zinc-200/80 bg-white/95 px-3 py-1.5 text-xs font-medium text-zinc-700 shadow-lg backdrop-blur-md transition-all duration-200 dark:border-zinc-700/80 dark:bg-zinc-900/95 dark:text-zinc-200',
               speechVisible
                 ? 'translate-y-0 opacity-100'
                 : 'translate-y-1.5 opacity-0',
@@ -352,7 +434,17 @@ export const HoshiPetWidget = () => {
             {speech}
           </div>
 
-          {/* Interactive Pet Body */}
+          {/* Floating Zzz when sleeping */}
+          {motion === 'sleep' && (
+            <span
+              className="ayin-pet-zzz pointer-events-none absolute -top-1 right-2 text-xs font-semibold text-accent/80"
+              aria-hidden="true"
+            >
+              Zzz
+            </span>
+          )}
+
+          {/* Interactive Pet Sprite */}
           <div
             role="button"
             tabIndex={0}
@@ -368,7 +460,7 @@ export const HoshiPetWidget = () => {
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === ' ') {
                 e.preventDefault()
-                triggerMotion('peek', 2200)
+                switchMotion('peek', 2400)
                 say(SPEECHES[Math.floor(Math.random() * SPEECHES.length)])
               }
             }}
@@ -377,59 +469,50 @@ export const HoshiPetWidget = () => {
               isDragging ? 'cursor-grabbing' : 'cursor-grab',
             )}
           >
-            {/* Soft shadow */}
+            {/* Ground shadow */}
             <div
-              className="absolute bottom-[3%] left-1/4 h-[7%] w-1/2 rounded-full bg-purple-900/25 blur-[4px] dark:bg-black/45"
+              className="absolute bottom-[4%] left-1/4 h-[6%] w-1/2 rounded-full bg-zinc-900/20 blur-[4px] dark:bg-black/45"
               aria-hidden="true"
             />
 
-            {/* Character sprite */}
+            {/* Facing container */}
             <div
-              className="absolute inset-0 transition-transform duration-200"
-              style={{ transform: `scaleX(${direction})` }}
+              ref={artRef}
+              className="absolute inset-0 transition-transform duration-150"
             >
               <img
-                src="/pet/hoshi-pet.png"
-                alt="猫耳桌宠"
+                src={SPRITE_MAP[motion]}
+                alt={`猫耳桌宠-${motion}`}
                 draggable={false}
                 className={clsx(
-                  'pointer-events-none size-full object-contain object-bottom drop-shadow-[0_4px_10px_rgba(92,70,120,0.18)]',
-                  state.mode === 'static' && 'ayin-pet-bob',
-                  state.mode === 'animated' &&
-                    motion === 'walk' &&
-                    'ayin-pet-walk',
-                  state.mode === 'animated' &&
-                    motion === 'run' &&
-                    'ayin-pet-run',
-                  state.mode === 'animated' &&
-                    motion === 'peek' &&
-                    'ayin-pet-peek',
+                  'pointer-events-none size-full object-contain object-bottom drop-shadow-[0_4px_12px_rgba(15,23,42,0.16)]',
+                  motion === 'walk' && 'ayin-pet-walk',
+                  motion === 'run' && 'ayin-pet-run',
+                  motion === 'peek' && 'ayin-pet-peek',
+                  motion === 'sleep' && 'ayin-pet-sleep',
                 )}
               />
             </div>
 
-            {/* Sparkle footprints */}
-            {footprints.map((fid) => (
-              <span
-                key={fid}
-                className="ayin-pet-footprint pointer-events-none absolute bottom-2 left-1/2 text-xs text-purple-400"
-              >
-                ✧
-              </span>
-            ))}
+            {/* Imperative Sparkle FX Layer (zero React re-renders!) */}
+            <div
+              ref={fxRef}
+              className="pointer-events-none absolute inset-0 overflow-visible"
+              aria-hidden="true"
+            />
           </div>
 
-          {/* Settings Gear Button */}
+          {/* Modern Minimalist Settings Gear */}
           <button
             type="button"
             onClick={() => setPanelOpen((v) => !v)}
             aria-label="打开桌宠设置"
             title="桌宠设置"
-            className="pointer-events-auto absolute -right-1 bottom-1 z-[2] flex size-7 items-center justify-center rounded-full border border-purple-200/80 bg-white/95 text-purple-700 shadow-md transition hover:scale-105 dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-purple-300"
+            className="pointer-events-auto absolute -right-1 bottom-1 z-[2] flex size-7 items-center justify-center rounded-full border border-zinc-200/80 bg-white/90 text-zinc-600 shadow-md backdrop-blur-md transition hover:scale-105 hover:text-accent dark:border-zinc-700/80 dark:bg-zinc-900/90 dark:text-zinc-300"
           >
             <svg
               viewBox="0 0 24 24"
-              className="size-4"
+              className="size-3.5"
               fill="none"
               stroke="currentColor"
               strokeWidth="2"
@@ -441,43 +524,46 @@ export const HoshiPetWidget = () => {
             </svg>
           </button>
 
-          {/* Settings Panel */}
+          {/* Modern Frosted-Glass Control Popover */}
           {panelOpen && (
-            <div className="pointer-events-auto absolute right-0 bottom-full mb-2 w-[228px] rounded-xl border border-purple-200/80 bg-white/95 p-3.5 text-xs text-slate-700 shadow-xl backdrop-blur-xl dark:border-zinc-700 dark:bg-zinc-900/95 dark:text-zinc-200">
-              <div className="mb-2.5 flex items-center justify-between border-b border-purple-100 pb-2 dark:border-zinc-800">
-                <strong className="text-sm font-semibold">猫耳桌宠</strong>
+            <div className="pointer-events-auto absolute right-0 bottom-full mb-2.5 w-[236px] rounded-2xl border border-zinc-200/80 bg-white/92 p-3.5 text-xs text-zinc-700 shadow-2xl backdrop-blur-xl dark:border-zinc-700/80 dark:bg-zinc-900/92 dark:text-zinc-200">
+              <div className="mb-2.5 flex items-center justify-between border-b border-zinc-100 pb-2 dark:border-zinc-800">
+                <strong className="text-xs font-semibold">猫耳桌宠</strong>
                 <button
                   type="button"
                   onClick={() => setPanelOpen(false)}
-                  className="text-base leading-none text-slate-400 hover:text-slate-600"
+                  className="text-base leading-none text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                 >
                   ×
                 </button>
               </div>
 
-              <div className="mb-1 text-[11px] font-semibold text-slate-400">
-                动作
+              <div className="mb-1.5 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
+                姿态动作
               </div>
-              <div className="mb-2.5 grid grid-cols-3 gap-1">
+              <div className="mb-3 grid grid-cols-4 gap-1">
                 {(
                   [
                     ['walk', '散步'],
-                    ['peek', '探头'],
                     ['run', '小跑'],
+                    ['peek', '打招呼'],
+                    ['sleep', '休息'],
                   ] as const
                 ).map(([m, label]) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => {
-                      triggerMotion(m, m === 'peek' ? 2400 : 3200)
+                      switchMotion(m, 6000)
                       if (m === 'run') say('冲呀！✨')
+                      if (m === 'sleep') say('休息一会儿 Zzz')
+                      if (m === 'peek') say('哈喽～ 👋')
                     }}
                     className={clsx(
-                      'rounded-md border py-1.5 text-[11px] transition',
+                      'rounded-lg border py-1.5 text-[11px] transition',
                       motion === m
-                        ? 'border-purple-400 bg-purple-50 font-semibold text-purple-700 dark:border-purple-500 dark:bg-purple-950/60 dark:text-purple-200'
-                        : 'border-slate-200 bg-white text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+                        ? 'border-accent bg-accent/10 font-semibold text-accent'
+                        : 'border-zinc-200/80 bg-white/70 text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-800/70 dark:text-zinc-300',
                     )}
                   >
                     {label}
@@ -485,89 +571,87 @@ export const HoshiPetWidget = () => {
                 ))}
               </div>
 
-              <div className="mb-1 text-[11px] font-semibold text-slate-400">
-                动画方式
+              <div className="mb-3 space-y-2 rounded-xl bg-zinc-50/80 p-2.5 dark:bg-zinc-800/50">
+                <label className="flex cursor-pointer items-center justify-between text-[11px]">
+                  <span>全屏自主漫游</span>
+                  <input
+                    type="checkbox"
+                    checked={prefs.autoRoam}
+                    onChange={(e) =>
+                      persist({
+                        ...prefs,
+                        autoRoam: e.target.checked,
+                        followMouse: e.target.checked
+                          ? false
+                          : prefs.followMouse,
+                      })
+                    }
+                    className="size-3.5 accent-accent"
+                  />
+                </label>
+                <label className="flex cursor-pointer items-center justify-between text-[11px]">
+                  <span>跟随鼠标跑动</span>
+                  <input
+                    type="checkbox"
+                    checked={prefs.followMouse}
+                    onChange={(e) => {
+                      const on = e.target.checked
+                      persist({
+                        ...prefs,
+                        followMouse: on,
+                        autoRoam: on ? false : prefs.autoRoam,
+                      })
+                      if (on) say('抓紧你啦，我去追鼠标咯！✨')
+                    }}
+                    className="size-3.5 accent-accent"
+                  />
+                </label>
               </div>
-              <div className="mb-2.5 grid grid-cols-2 gap-1">
-                {(
-                  [
-                    ['animated', '动态'],
-                    ['static', '静态'],
-                  ] as const
-                ).map(([m, label]) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => persist({ ...state, mode: m })}
-                    className={clsx(
-                      'rounded-md border py-1.5 text-[11px] transition',
-                      state.mode === m
-                        ? 'border-purple-400 bg-purple-50 font-semibold text-purple-700 dark:border-purple-500 dark:bg-purple-950/60 dark:text-purple-200'
-                        : 'border-slate-200 bg-white text-slate-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
-                    )}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-
-              <label className="mb-2.5 flex items-center justify-between text-[11px]">
-                <span>自主散步</span>
-                <input
-                  type="checkbox"
-                  checked={state.auto}
-                  onChange={(e) =>
-                    persist({ ...state, auto: e.target.checked })
-                  }
-                  className="size-4 accent-purple-500"
-                />
-              </label>
 
               <label className="mb-2.5 block text-[11px]">
                 <span className="mb-1 flex justify-between">
-                  <span>速度</span>
-                  <strong className="text-purple-600 dark:text-purple-300">
-                    {state.speed.toFixed(1)}×
+                  <span className="text-zinc-500 dark:text-zinc-400">速度</span>
+                  <strong className="text-accent tabular-nums">
+                    {prefs.speed.toFixed(1)}×
                   </strong>
                 </span>
                 <input
                   type="range"
                   min={0.5}
-                  max={1.7}
+                  max={1.8}
                   step={0.1}
-                  value={state.speed}
+                  value={prefs.speed}
                   onChange={(e) =>
-                    persist({ ...state, speed: Number(e.target.value) })
+                    persist({ ...prefs, speed: Number(e.target.value) })
                   }
-                  className="w-full accent-purple-500"
+                  className="w-full accent-accent"
                 />
               </label>
 
               <label className="mb-3 block text-[11px]">
                 <span className="mb-1 flex justify-between">
-                  <span>大小</span>
-                  <strong className="text-purple-600 dark:text-purple-300">
-                    {state.size}px
+                  <span className="text-zinc-500 dark:text-zinc-400">大小</span>
+                  <strong className="text-accent tabular-nums">
+                    {prefs.size}px
                   </strong>
                 </span>
                 <input
                   type="range"
                   min={96}
-                  max={200}
+                  max={190}
                   step={2}
-                  value={state.size}
+                  value={prefs.size}
                   onChange={(e) => {
                     const nextSize = Number(e.target.value)
-                    const ny = clamp(
-                      posRef.current.y + (state.size - nextSize),
+                    posRef.current.y = clamp(
+                      posRef.current.y + (prefs.size - nextSize),
                       4,
                       window.innerHeight - nextSize - 4,
                     )
-                    posRef.current = { x: posRef.current.x, y: ny }
-                    setPos({ x: posRef.current.x, y: ny })
-                    persist({ ...state, size: nextSize })
+                    applyTransform()
+                    persist({ ...prefs, size: nextSize })
                   }}
-                  className="w-full accent-purple-500"
+                  className="w-full accent-accent"
                 />
               </label>
 
@@ -575,7 +659,7 @@ export const HoshiPetWidget = () => {
                 <button
                   type="button"
                   onClick={resetCorner}
-                  className="rounded-md border border-slate-200 py-1.5 text-[11px] hover:bg-slate-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="rounded-lg border border-zinc-200/80 py-1.5 text-[11px] hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
                   回到角落
                 </button>
@@ -583,9 +667,9 @@ export const HoshiPetWidget = () => {
                   type="button"
                   onClick={() => {
                     setPanelOpen(false)
-                    persist({ ...state, hidden: true })
+                    persist({ ...prefs, hidden: true })
                   }}
-                  className="rounded-md border border-slate-200 py-1.5 text-[11px] hover:bg-slate-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
+                  className="rounded-lg border border-zinc-200/80 py-1.5 text-[11px] hover:bg-zinc-50 dark:border-zinc-700 dark:hover:bg-zinc-800"
                 >
                   收起
                 </button>

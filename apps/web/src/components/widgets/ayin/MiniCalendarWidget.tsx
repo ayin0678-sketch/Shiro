@@ -5,7 +5,9 @@ import clsx from 'clsx'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 
+import { Link } from '~/i18n/navigation'
 import { apiClient } from '~/lib/request'
+import { useAggregationSelector } from '~/providers/root/aggregation-data-provider'
 
 interface CalendarTodo {
   id: string
@@ -16,38 +18,25 @@ interface CalendarTodo {
 
 const TODO_KEY = 'ayin-blog-calendar-todos'
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
+const WEEKDAY_NAMES = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const QUOTES = [
+  '把喜欢的事情，一点一点做成生活。',
+  '保持好奇，保持热爱，奔赴下一场山海。',
+  '代码写给机器看，文字写给未来的自己。',
+  '慢一点没关系，只要方向是对的。',
+  '人间烟火气，最抚凡人心。',
+  '愿每一行代码都有回响，每一个瞬间都值得珍藏。',
+]
+
 const LUNAR_DAYS = [
   '',
-  '初一',
-  '初二',
-  '初三',
-  '初四',
-  '初五',
-  '初六',
-  '初七',
-  '初八',
-  '初九',
-  '初十',
-  '十一',
-  '十二',
-  '十三',
-  '十四',
-  '十五',
-  '十六',
-  '十七',
-  '十八',
-  '十九',
-  '二十',
-  '廿一',
-  '廿二',
-  '廿三',
-  '廿四',
-  '廿五',
-  '廿六',
-  '廿七',
-  '廿八',
-  '廿九',
-  '三十',
+  '初一', '初二', '初三', '初四', '初五', '初六', '初七', '初八', '初九', '初十',
+  '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八', '十九', '二十',
+  '廿一', '廿二', '廿三', '廿四', '廿五', '廿六', '廿七', '廿八', '廿九', '三十',
+]
+const LUNAR_MONTHS = [
+  '', '正月', '二月', '三月', '四月', '五月', '六月',
+  '七月', '八月', '九月', '十月', '冬月', '腊月',
 ]
 const SOLAR_FESTIVALS: Record<string, string> = {
   '1-1': '元旦',
@@ -81,11 +70,17 @@ function getLunar(date: Date) {
       day: 'numeric',
     })
     const parts = formatter.formatToParts(date)
-    const month = Number(parts.find((p) => p.type === 'month')?.value || 0)
+    const monthRaw = parts.find((p) => p.type === 'month')?.value || '0'
+    const month = Number(monthRaw.replace(/[^\d]/g, '')) || 0
     const day = Number(parts.find((p) => p.type === 'day')?.value || 0)
-    return { month, day, label: LUNAR_DAYS[day] || `${day}日` }
+    return {
+      month,
+      day,
+      monthLabel: LUNAR_MONTHS[month] || '',
+      label: LUNAR_DAYS[day] || `${day}日`,
+    }
   } catch {
-    return { month: 0, day: 0, label: '' }
+    return { month: 0, day: 0, monthLabel: '', label: '' }
   }
 }
 
@@ -93,8 +88,17 @@ function toDateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
+function getGreeting(hour: number) {
+  if (hour < 6) return '夜深了'
+  if (hour < 11) return '早安'
+  if (hour < 14) return '中午好'
+  if (hour < 18) return '下午好'
+  return '晚上好'
+}
+
 export const MiniCalendarWidget = () => {
   const [now, setNow] = useState<Date>(() => new Date())
+  const [mounted, setMounted] = useState(false)
   const [viewYear, setViewYear] = useState(() => new Date().getFullYear())
   const [viewMonth, setViewMonth] = useState(() => new Date().getMonth())
   const [todos, setTodos] = useState<CalendarTodo[]>([])
@@ -102,6 +106,10 @@ export const MiniCalendarWidget = () => {
   const [editingId, setEditingId] = useState<string>('')
   const [todoInput, setTodoInput] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [quoteIdx, setQuoteIdx] = useState(0)
+
+  const siteOwnerName = useAggregationSelector((s) => s.user?.name) || 'ayin'
+  const categoryCount = useAggregationSelector((s) => s.categories?.length) ?? 0
 
   const { data: yearData } = useQuery({
     queryKey: ['home-timeline'],
@@ -109,10 +117,13 @@ export const MiniCalendarWidget = () => {
   })
 
   useEffect(() => {
+    setMounted(true)
     const current = new Date()
     setNow(current)
     setViewYear(current.getFullYear())
     setViewMonth(current.getMonth())
+    setQuoteIdx(current.getDate() % QUOTES.length)
+
     try {
       const parsed = JSON.parse(localStorage.getItem(TODO_KEY) || '[]')
       if (Array.isArray(parsed)) {
@@ -126,6 +137,11 @@ export const MiniCalendarWidget = () => {
         )
       }
     } catch {}
+
+    const timer = window.setInterval(() => {
+      setNow(new Date())
+    }, 1000)
+    return () => window.clearInterval(timer)
   }, [])
 
   const persistTodos = (next: CalendarTodo[]) => {
@@ -143,6 +159,9 @@ export const MiniCalendarWidget = () => {
         .sort((a, b) => a.date.localeCompare(b.date)),
     [todos],
   )
+
+  const totalPosts = yearData?.posts?.length ?? 0
+  const totalNotes = yearData?.notes?.length ?? 0
 
   const postsThisMonth = useMemo(() => {
     const items = [...(yearData?.posts || []), ...(yearData?.notes || [])]
@@ -200,6 +219,15 @@ export const MiniCalendarWidget = () => {
     const t = new Date(now)
     t.setDate(t.getDate() + 1)
     return toDateKey(t)
+  }, [now])
+
+  const todayLunar = useMemo(() => getLunar(now), [now])
+
+  const yearProgress = useMemo(() => {
+    const start = new Date(now.getFullYear(), 0, 1).getTime()
+    const end = new Date(now.getFullYear() + 1, 0, 1).getTime()
+    const pct = ((now.getTime() - start) / (end - start)) * 100
+    return Math.min(100, Math.max(0, pct))
   }, [now])
 
   const daysToNewYear = useMemo(() => {
@@ -278,288 +306,446 @@ export const MiniCalendarWidget = () => {
     return Number(y) === now.getFullYear() ? `${m}/${d}` : `${y}/${m}/${d}`
   }
 
+  const hh = String(now.getHours()).padStart(2, '0')
+  const mm = String(now.getMinutes()).padStart(2, '0')
+  const ss = String(now.getSeconds()).padStart(2, '0')
+
   return (
     <section
-      className="mx-auto mt-14 w-full max-w-5xl px-4 lg:px-8"
-      aria-label="博客日历与待办"
+      className="mx-auto mt-16 w-full max-w-6xl px-4 lg:px-8"
+      aria-label="空间仪表盘与日历"
     >
-      <div className="mx-auto max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-4 shadow-[0_12px_32px_rgba(72,108,168,0.08)] backdrop-blur-md dark:border-zinc-800 dark:bg-zinc-900/85">
-        {/* Header */}
-        <header className="flex items-center gap-2.5 border-b border-dashed border-slate-200 pb-3 dark:border-zinc-700/80">
-          <span className="flex size-8 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
-            <svg
-              viewBox="0 0 24 24"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <rect width="18" height="18" x="3" y="4" rx="2" />
-              <path d="M16 2v4M8 2v4M3 10h18" />
-            </svg>
-          </span>
-          <h2 className="text-base font-bold text-slate-800 dark:text-zinc-100">
-            日历
-          </h2>
-          <button
-            type="button"
-            onClick={jumpToday}
-            className="ml-auto rounded-md bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-600 transition hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300 dark:hover:bg-blue-900/60"
-          >
-            今天
-          </button>
-        </header>
-
-        {/* Month Navigation */}
-        <div className="my-2.5 flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => changeMonth(-1)}
-            aria-label="上个月"
-            className="flex size-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-            >
-              <path d="m15 18-6-6 6-6" />
-            </svg>
-          </button>
-          <strong className="text-sm font-semibold tracking-wider text-slate-800 dark:text-zinc-100">
-            {viewYear} 年 {viewMonth + 1} 月
-          </strong>
-          <button
-            type="button"
-            onClick={() => changeMonth(1)}
-            aria-label="下个月"
-            className="flex size-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-blue-600 dark:text-zinc-400 dark:hover:bg-zinc-800"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="size-4"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-            >
-              <path d="m9 18 6-6-6-6" />
-            </svg>
-          </button>
-        </div>
-
-        {/* Weekdays */}
-        <div className="mb-1 grid grid-cols-7 gap-1 text-center text-[11px] text-slate-400 dark:text-zinc-500">
-          {WEEKDAYS.map((w) => (
-            <span key={w}>{w}</span>
-          ))}
-        </div>
-
-        {/* Days Grid */}
-        <div className="grid grid-cols-7 gap-1 text-center">
-          {cells.map((cell) => {
-            const key = toDateKey(cell.date)
-            const lunar = getLunar(cell.date)
-            const solarKey = `${cell.date.getMonth() + 1}-${cell.day}`
-            const lunarKey = `${lunar.month}-${lunar.day}`
-            const festival =
-              SOLAR_FESTIVALS[solarKey] || LUNAR_FESTIVALS[lunarKey] || ''
-            const isToday = !cell.outside && key === todayKey
-            const hasTodo = activeTodos.some((t) => t.date === key)
-            const hasPost = postDateSet.has(key)
-
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => openEditor(key)}
-                title={`${key}${festival ? ` · ${festival}` : ` · ${lunar.label}`}（点击添加待办）`}
-                className={clsx(
-                  'relative flex h-10 flex-col items-center justify-center rounded-lg border text-xs tabular-nums transition',
-                  isToday
-                    ? 'border-blue-500 bg-blue-500 text-white shadow-sm'
-                    : cell.outside
-                      ? 'border-transparent text-slate-300 dark:text-zinc-700'
-                      : 'border-transparent text-slate-700 hover:border-blue-300/60 hover:bg-blue-50/70 dark:text-zinc-200 dark:hover:bg-zinc-800',
-                  hasTodo &&
-                    !isToday &&
-                    'border-blue-400/50 dark:border-blue-500/40',
-                )}
-              >
-                <span
-                  className={clsx(
-                    'text-[13px] leading-4',
-                    festival &&
-                      !isToday &&
-                      !cell.outside &&
-                      'font-medium text-blue-600 dark:text-blue-400',
-                  )}
-                >
-                  {cell.day}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
+        {/* LEFT COLUMN (7 cols): Modern Editorial Bento Stack */}
+        <div className="flex flex-col gap-5 lg:col-span-7">
+          {/* Top-Left Bento: Live Clock + Year Progress + Daily Quote */}
+          <div className="relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/80 p-6 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md transition dark:border-zinc-800/80 dark:bg-zinc-900/70">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-200">
+                <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
+                <span>
+                  {mounted ? getGreeting(now.getHours()) : '你好'}，
+                  {siteOwnerName}
                 </span>
-                <span
-                  className={clsx(
-                    'max-w-full truncate text-[9px] leading-3',
-                    isToday
-                      ? 'text-white/85'
-                      : festival
-                        ? 'text-blue-500 dark:text-blue-400'
-                        : 'text-slate-400 dark:text-zinc-500',
-                  )}
-                >
-                  {festival || lunar.label}
-                </span>
-                {(hasTodo || hasPost) && (
-                  <span
-                    className={clsx(
-                      'absolute bottom-0.5 size-1 rounded-full',
-                      isToday
-                        ? 'bg-white'
-                        : hasPost
-                          ? 'bg-emerald-500'
-                          : 'bg-blue-500',
-                    )}
-                  />
-                )}
-              </button>
-            )
-          })}
-        </div>
-
-        {/* Legend & Stats */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[10px] text-slate-400 dark:text-zinc-500">
-          <span className="inline-flex items-center gap-1">
-            <i className="size-1.5 rounded-full bg-blue-500" />
-            今天 / 待办
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <i className="size-1.5 rounded-full bg-emerald-500" />
-            文章更新
-          </span>
-          <span>农历 · 节日 · 点击日期记待办</span>
-        </div>
-
-        {/* Inline Todo Form */}
-        {editingDate && (
-          <form
-            onSubmit={handleSaveTodo}
-            className="mt-3 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-900/70 dark:bg-blue-950/30"
-          >
-            <div className="mb-2 flex items-center justify-between text-xs font-medium text-slate-700 dark:text-zinc-200">
-              <span>
-                {editingId ? `编辑 ${editingDate}` : `添加 ${editingDate} 待办`}
+              </div>
+              <span className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                {now.getFullYear()}年{now.getMonth() + 1}月{now.getDate()}日 ·{' '}
+                {WEEKDAY_NAMES[now.getDay()]}
+                {todayLunar.label
+                  ? ` · 农历${todayLunar.monthLabel}${todayLunar.label}`
+                  : ''}
               </span>
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
+              <div className="font-mono text-4xl font-semibold tracking-tight text-zinc-900 tabular-nums sm:text-5xl dark:text-zinc-50">
+                {mounted ? (
+                  <>
+                    <span>{hh}</span>
+                    <span className="mx-0.5 opacity-45">:</span>
+                    <span>{mm}</span>
+                    <span className="ml-1.5 text-xl font-normal text-zinc-400 dark:text-zinc-500">
+                      {ss}
+                    </span>
+                  </>
+                ) : (
+                  '--:--'
+                )}
+              </div>
+
+              <div className="text-right">
+                <div className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                  {now.getFullYear()} 年已走过
+                </div>
+                <div className="text-lg font-semibold text-accent tabular-nums">
+                  {yearProgress.toFixed(1)}%
+                </div>
+              </div>
+            </div>
+
+            {/* Hairline Year Progress Bar */}
+            <div className="mt-3.5 h-1.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+              <div
+                className="h-full rounded-full bg-accent transition-all duration-700"
+                style={{ width: `${yearProgress}%` }}
+              />
+            </div>
+
+            {/* Subtle Daily Quote Strip */}
+            <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/90">
+              <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
+                “{QUOTES[quoteIdx]}”
+              </p>
               <button
                 type="button"
-                onClick={() => setEditingDate(null)}
-                className="text-base leading-none text-slate-400 hover:text-slate-600"
+                onClick={() => setQuoteIdx((i) => (i + 1) % QUOTES.length)}
+                title="换一句"
+                aria-label="换一句语录"
+                className="flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
               >
-                ×
-              </button>
-            </div>
-            <input
-              type="text"
-              value={todoInput}
-              onChange={(e) => setTodoInput(e.target.value)}
-              maxLength={80}
-              placeholder="例如：写一篇新博客 / 提交作业"
-              autoFocus
-              required
-              className="w-full rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs text-slate-800 outline-none focus:border-blue-400 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-            />
-            <div className="mt-2 flex items-center justify-end gap-2">
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={handleDeleteTodo}
-                  className="mr-auto rounded px-2 py-1 text-xs text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40"
+                <svg
+                  viewBox="0 0 24 24"
+                  className="size-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
                 >
-                  删除
-                </button>
-              )}
-              <button
-                type="submit"
-                className="rounded-md bg-blue-500 px-3 py-1 text-xs font-medium text-white hover:bg-blue-600"
-              >
-                保存 DDL
+                  <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                  <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+                  <path d="M16 16h5v5" />
+                </svg>
               </button>
             </div>
-          </form>
-        )}
-
-        {/* Footer Countdown & Monthly Posts */}
-        <div className="mt-3 flex items-center justify-between border-t border-dashed border-slate-200 pt-2.5 text-[11px] text-slate-500 dark:border-zinc-800 dark:text-zinc-400">
-          <span>距离 元旦 还有 {daysToNewYear} 天</span>
-          <strong className="rounded-md bg-blue-50 px-2 py-0.5 font-medium text-blue-600 dark:bg-blue-950/60 dark:text-blue-300">
-            本月 {postsThisMonth} 篇
-          </strong>
-        </div>
-
-        {/* Upcoming Todos */}
-        <div className="mt-3 border-t border-dashed border-slate-200 pt-2.5 dark:border-zinc-800">
-          <div className="mb-1.5 flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-slate-700 dark:text-zinc-200">
-              近期截止
-            </h3>
-            {activeTodos.length > 4 && (
-              <button
-                type="button"
-                onClick={() => setExpanded((v) => !v)}
-                className="rounded bg-blue-50 px-2 py-0.5 text-[11px] text-blue-600 hover:bg-blue-100 dark:bg-blue-950/60 dark:text-blue-300"
-              >
-                {expanded ? '收起' : `全部 ${activeTodos.length} ›`}
-              </button>
-            )}
           </div>
-          {visibleTodos.length === 0 ? (
-            <p className="text-xs text-slate-400 dark:text-zinc-500">
-              待办已清空，点击日历上的任意日期添加事项。
-            </p>
-          ) : (
-            <div className="divide-y divide-slate-100 dark:divide-zinc-800/80">
-              {visibleTodos.map((todo) => {
-                const tone =
-                  todo.date < todayKey
-                    ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300'
-                    : todo.date === todayKey
-                      ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300'
-                      : todo.date === tomorrowKey
-                        ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-300'
-                        : 'bg-slate-100 text-slate-500 dark:bg-zinc-800 dark:text-zinc-400'
-                return (
-                  <div
-                    key={todo.id}
-                    className="flex items-center gap-2 py-1.5 text-xs"
-                  >
-                    <input
-                      type="checkbox"
-                      onChange={() => toggleTodoDone(todo.id)}
-                      aria-label={`完成 ${todo.title}`}
-                      className="size-3.5 cursor-pointer accent-blue-500"
-                    />
+
+          {/* Bottom-Left Split Bento: Upcoming DDL + Space Pulse */}
+          <div className="grid flex-1 grid-cols-1 gap-5 sm:grid-cols-2">
+            {/* DDL Todo Bento Card */}
+            <div className="flex flex-col rounded-2xl border border-zinc-200/80 bg-white/80 p-5 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/70">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                    近期截止
+                  </h3>
+                  <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
+                    {activeTodos.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {activeTodos.length > 4 && (
                     <button
                       type="button"
-                      onClick={() => openEditor(todo.date, todo)}
-                      className="min-w-0 flex-1 truncate text-left text-slate-700 hover:text-blue-600 dark:text-zinc-200"
+                      onClick={() => setExpanded((v) => !v)}
+                      className="rounded-md px-1.5 py-0.5 text-[11px] text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800"
                     >
-                      {todo.title}
+                      {expanded ? '收起' : '全部'}
                     </button>
-                    <time
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openEditor(todayKey)}
+                    className="rounded-md bg-accent/10 px-2 py-0.5 text-[11px] font-medium text-accent transition hover:bg-accent/20"
+                  >
+                    + 新建
+                  </button>
+                </div>
+              </div>
+
+              {editingDate && (
+                <form
+                  onSubmit={handleSaveTodo}
+                  className="mb-3 rounded-xl border border-zinc-200 bg-zinc-50/90 p-2.5 dark:border-zinc-700 dark:bg-zinc-800/70"
+                >
+                  <div className="mb-1.5 flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+                    <span>
+                      {editingId ? `编辑 ${editingDate}` : `添加 ${editingDate}`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingDate(null)}
+                      className="text-sm leading-none hover:text-zinc-800 dark:hover:text-zinc-100"
+                    >
+                      ×
+                    </button>
+                  </div>
+                  <input
+                    type="text"
+                    value={todoInput}
+                    onChange={(e) => setTodoInput(e.target.value)}
+                    maxLength={80}
+                    placeholder="记一条待办或 DDL..."
+                    autoFocus
+                    required
+                    className="w-full rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs text-zinc-800 outline-none focus:border-accent dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
+                  />
+                  <div className="mt-2 flex items-center justify-end gap-2">
+                    {editingId && (
+                      <button
+                        type="button"
+                        onClick={handleDeleteTodo}
+                        className="mr-auto text-[11px] text-rose-500 hover:underline"
+                      >
+                        删除
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      className="rounded-md bg-accent px-2.5 py-1 text-[11px] font-medium text-white hover:opacity-90"
+                    >
+                      保存
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {visibleTodos.length === 0 ? (
+                <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
+                  <p className="text-xs text-zinc-400 dark:text-zinc-500">
+                    暂无待办事项
+                  </p>
+                  <p className="mt-1 text-[11px] text-zinc-400/80 dark:text-zinc-600">
+                    点击右侧日历任意日期即可快速记一笔
+                  </p>
+                </div>
+              ) : (
+                <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                  {visibleTodos.map((todo) => {
+                    const tone =
+                      todo.date < todayKey
+                        ? 'bg-rose-50 text-rose-600 dark:bg-rose-950/50 dark:text-rose-300'
+                        : todo.date === todayKey
+                          ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-300'
+                          : todo.date === tomorrowKey
+                            ? 'bg-sky-50 text-sky-600 dark:bg-sky-950/50 dark:text-sky-300'
+                            : 'bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400'
+                    return (
+                      <div
+                        key={todo.id}
+                        className="flex items-center gap-2 py-2 text-xs"
+                      >
+                        <input
+                          type="checkbox"
+                          onChange={() => toggleTodoDone(todo.id)}
+                          aria-label={`完成 ${todo.title}`}
+                          className="size-3.5 cursor-pointer accent-accent"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => openEditor(todo.date, todo)}
+                          className="min-w-0 flex-1 truncate text-left text-zinc-700 hover:text-accent dark:text-zinc-200"
+                        >
+                          {todo.title}
+                        </button>
+                        <time
+                          className={clsx(
+                            'shrink-0 rounded px-1.5 py-0.5 text-[10px] tabular-nums',
+                            tone,
+                          )}
+                        >
+                          {formatTodoDate(todo.date)}
+                        </time>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Space Pulse & Quick Links Bento Card */}
+            <div className="flex flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-5 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/70">
+              <div>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+                    空间概览
+                  </h3>
+                  <span className="rounded-md bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent tabular-nums">
+                    元旦倒计时 {daysToNewYear} 天
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                    <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
+                      {totalPosts}
+                    </div>
+                    <div className="text-[10px] text-zinc-400">近一年文稿</div>
+                  </div>
+                  <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                    <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
+                      {totalNotes}
+                    </div>
+                    <div className="text-[10px] text-zinc-400">近一年手记</div>
+                  </div>
+                  <div className="rounded-xl border border-zinc-100 bg-zinc-50/70 py-2.5 dark:border-zinc-800 dark:bg-zinc-800/40">
+                    <div className="text-lg font-semibold text-zinc-800 tabular-nums dark:text-zinc-100">
+                      {categoryCount}
+                    </div>
+                    <div className="text-[10px] text-zinc-400">专栏分类</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-4 flex flex-wrap gap-1.5 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/90">
+                <Link
+                  href="/posts"
+                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                >
+                  文稿
+                </Link>
+                <Link
+                  href="/notes"
+                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                >
+                  手记
+                </Link>
+                <Link
+                  href="/timeline"
+                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                >
+                  时间线
+                </Link>
+                <a
+                  href="https://api.ayin123.online/proxy/qaqdmin"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                >
+                  后台管理 ↗
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN (5 cols): Anchored Full-Height Sleek Lunar Calendar */}
+        <div className="flex lg:col-span-5">
+          <div className="flex w-full flex-col justify-between rounded-2xl border border-zinc-200/80 bg-white/80 p-5 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md dark:border-zinc-800/80 dark:bg-zinc-900/70">
+            <div>
+              {/* Calendar Header */}
+              <div className="mb-3 flex items-center justify-between border-b border-zinc-100 pb-3 dark:border-zinc-800/90">
+                <div className="flex items-center gap-2">
+                  <strong className="text-sm font-semibold tracking-wide text-zinc-800 tabular-nums dark:text-zinc-100">
+                    {viewYear} 年 {viewMonth + 1} 月
+                  </strong>
+                  <span className="rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] text-zinc-500 tabular-nums dark:bg-zinc-800 dark:text-zinc-400">
+                    本月 {postsThisMonth} 篇
+                  </span>
+                </div>
+                <div className="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onClick={() => changeMonth(-1)}
+                    aria-label="上个月"
+                    className="flex size-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <path d="m15 18-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={jumpToday}
+                    className="rounded-lg bg-zinc-100 px-2 py-1 text-[11px] font-medium text-zinc-700 transition hover:bg-accent/15 hover:text-accent dark:bg-zinc-800 dark:text-zinc-300"
+                  >
+                    今天
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => changeMonth(1)}
+                    aria-label="下个月"
+                    className="flex size-7 items-center justify-center rounded-lg text-zinc-500 transition hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800 dark:hover:text-zinc-100"
+                  >
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              {/* Weekday Labels */}
+              <div className="mb-1.5 grid grid-cols-7 gap-1 text-center text-[11px] font-medium text-zinc-400 dark:text-zinc-500">
+                {WEEKDAYS.map((w) => (
+                  <span key={w}>{w}</span>
+                ))}
+              </div>
+
+              {/* Calendar Grid */}
+              <div className="grid grid-cols-7 gap-1 text-center">
+                {cells.map((cell) => {
+                  const key = toDateKey(cell.date)
+                  const lunar = getLunar(cell.date)
+                  const solarKey = `${cell.date.getMonth() + 1}-${cell.day}`
+                  const lunarKey = `${lunar.month}-${lunar.day}`
+                  const festival =
+                    SOLAR_FESTIVALS[solarKey] || LUNAR_FESTIVALS[lunarKey] || ''
+                  const isToday = !cell.outside && key === todayKey
+                  const hasTodo = activeTodos.some((t) => t.date === key)
+                  const hasPost = postDateSet.has(key)
+
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => openEditor(key)}
+                      title={`${key}${festival ? ` · ${festival}` : ` · ${lunar.label}`}（点击添加待办）`}
                       className={clsx(
-                        'shrink-0 rounded px-1.5 py-0.5 text-[10px] tabular-nums',
-                        tone,
+                        'relative flex h-11 flex-col items-center justify-center rounded-xl border text-xs tabular-nums transition',
+                        isToday
+                          ? 'border-accent bg-accent text-white shadow-sm'
+                          : cell.outside
+                            ? 'border-transparent text-zinc-300 dark:text-zinc-700'
+                            : 'border-transparent text-zinc-700 hover:border-zinc-200 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:border-zinc-700 dark:hover:bg-zinc-800/80',
+                        hasTodo && !isToday && 'border-accent/50 bg-accent/5',
                       )}
                     >
-                      {formatTodoDate(todo.date)}
-                    </time>
-                  </div>
-                )
-              })}
+                      <span
+                        className={clsx(
+                          'text-[13px] leading-4 font-medium',
+                          festival && !isToday && !cell.outside && 'text-accent',
+                        )}
+                      >
+                        {cell.day}
+                      </span>
+                      <span
+                        className={clsx(
+                          'max-w-full truncate text-[9px] leading-3',
+                          isToday
+                            ? 'text-white/85'
+                            : festival
+                              ? 'text-accent'
+                              : 'text-zinc-400 dark:text-zinc-500',
+                        )}
+                      >
+                        {festival || lunar.label}
+                      </span>
+                      {(hasTodo || hasPost) && (
+                        <span
+                          className={clsx(
+                            'absolute bottom-0.5 size-1 rounded-full',
+                            isToday
+                              ? 'bg-white'
+                              : hasPost
+                                ? 'bg-emerald-500'
+                                : 'bg-accent',
+                          )}
+                        />
+                      )}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-          )}
+
+            {/* Subtle Footer Legend */}
+            <div className="mt-3 flex items-center justify-between border-t border-zinc-100 pt-3 text-[10px] text-zinc-400 dark:border-zinc-800/90 dark:text-zinc-500">
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1">
+                  <i className="size-1.5 rounded-full bg-accent" />
+                  今天 / 待办
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <i className="size-1.5 rounded-full bg-emerald-500" />
+                  文章更新
+                </span>
+              </div>
+              <span>点击日期添加待办</span>
+            </div>
+          </div>
         </div>
       </div>
     </section>
