@@ -1,7 +1,9 @@
 import { ClientOnly } from '~/components/common/ClientOnly'
 import { FABContainer } from '~/components/ui/fab'
+import { CommandPaletteWidget } from '~/components/widgets/ayin/CommandPaletteWidget'
 import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlayer'
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
+import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
 
 import { Content } from '../content/Content'
 import { Footer } from '../footer'
@@ -15,7 +17,9 @@ export const Root: Component = ({ children }) => (
 
     <Footer />
     <ClientOnly>
+      <ReadingProgressBar />
       <FABContainer />
+      <CommandPaletteWidget />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
       <RootDataAttributeBinder />
