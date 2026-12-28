@@ -7,4 +7,5 @@
 @import './theme.css';
 @import './webfont.css';
 @import './mask.css';
+@import './ayin-widgets.css';
 @import 'react-photo-view/dist/react-photo-view.css';
