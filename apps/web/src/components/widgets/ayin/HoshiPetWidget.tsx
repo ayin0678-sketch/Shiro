@@ -319,6 +319,45 @@ export const HoshiPetWidget = () => {
     }
   }, [ready, prefs.hidden])
 
+  useEffect(() => {
+    const onMotion = (e: Event) => {
+      const m = (e as CustomEvent).detail as PetMotion
+      if (m === 'walk' || m === 'run' || m === 'peek' || m === 'sleep') {
+        if (prefsRef.current.hidden) {
+          persist({ ...prefsRef.current, hidden: false })
+        }
+        switchMotion(m, 6000)
+        if (m === 'run') say('冲呀！✨')
+        if (m === 'sleep') say('休息一会儿 Zzz')
+        if (m === 'peek') say('哈喽～ 👋')
+      }
+    }
+    const onFollow = () => {
+      const nextFollow = !prefsRef.current.followMouse
+      persist({
+        ...prefsRef.current,
+        hidden: false,
+        followMouse: nextFollow,
+        autoRoam: nextFollow ? false : true,
+      })
+      say(nextFollow ? '我去追你的鼠标咯！✨' : '改回自由散步啦～')
+    }
+    const onToggleHide = () => {
+      const nextHidden = !prefsRef.current.hidden
+      setPanelOpen(false)
+      persist({ ...prefsRef.current, hidden: nextHidden })
+      if (!nextHidden) say('我回来啦～')
+    }
+    window.addEventListener('ayin:pet-motion', onMotion)
+    window.addEventListener('ayin:pet-follow', onFollow)
+    window.addEventListener('ayin:pet-toggle-hide', onToggleHide)
+    return () => {
+      window.removeEventListener('ayin:pet-motion', onMotion)
+      window.removeEventListener('ayin:pet-follow', onFollow)
+      window.removeEventListener('ayin:pet-toggle-hide', onToggleHide)
+    }
+  }, [])
+
   if (!ready) return null
 
   const currentW = prefs.hidden ? 50 : prefs.size

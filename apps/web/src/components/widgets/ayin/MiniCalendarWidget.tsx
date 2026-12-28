@@ -592,6 +592,18 @@ export const MiniCalendarWidget = () => {
                   >
                     时间线
                   </Link>
+                  <Link
+                    href="/gallery"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    光影画廊
+                  </Link>
+                  <Link
+                    href="/uses"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    装备清单
+                  </Link>
                   <a
                     href="https://api.ayin123.online/proxy/qaqdmin"
                     target="_blank"

@@ -43,9 +43,11 @@ const PARTICLES = Array.from({ length: 12 }, (_, index) => ({
 }))
 
 const STORAGE_KEY = 'ayin-shiro-wallpaper-index'
+const ENABLED_KEY = 'ayin-shiro-wallpaper-enabled'
 
 export const WallpaperHeroBackground = () => {
   const [activeIndex, setActiveIndex] = useState(0)
+  const [enabled, setEnabled] = useState(true)
   const timerRef = useRef<number | null>(null)
 
   useEffect(() => {
@@ -58,6 +60,8 @@ export const WallpaperHeroBackground = () => {
       ) {
         setActiveIndex(saved)
       }
+      const savedEnabled = localStorage.getItem(ENABLED_KEY)
+      if (savedEnabled === 'false') setEnabled(false)
     } catch {}
   }, [])
 
@@ -71,191 +75,257 @@ export const WallpaperHeroBackground = () => {
   }, [])
 
   useEffect(() => {
+    if (!enabled) {
+      if (timerRef.current) window.clearInterval(timerRef.current)
+      return
+    }
     resetTimer()
     return () => {
       if (timerRef.current) window.clearInterval(timerRef.current)
     }
-  }, [resetTimer])
+  }, [enabled, resetTimer])
 
-  const selectSlide = (next: number) => {
-    const wrapped =
-      (next + DEFAULT_WALLPAPERS.length) % DEFAULT_WALLPAPERS.length
-    setActiveIndex(wrapped)
-    try {
-      localStorage.setItem(STORAGE_KEY, String(wrapped))
-    } catch {}
-    resetTimer()
-  }
+  const selectSlide = useCallback(
+    (next: number) => {
+      const wrapped =
+        (next + DEFAULT_WALLPAPERS.length) % DEFAULT_WALLPAPERS.length
+      setActiveIndex(wrapped)
+      setEnabled(true)
+      try {
+        localStorage.setItem(STORAGE_KEY, String(wrapped))
+        localStorage.setItem(ENABLED_KEY, 'true')
+      } catch {}
+      resetTimer()
+    },
+    [resetTimer],
+  )
+
+  const toggleEnabled = useCallback(() => {
+    setEnabled((prev) => {
+      const next = !prev
+      try {
+        localStorage.setItem(ENABLED_KEY, String(next))
+      } catch {}
+      return next
+    })
+  }, [])
+
+  useEffect(() => {
+    const onNext = () =>
+      setActiveIndex((prev) => {
+        const next = (prev + 1) % DEFAULT_WALLPAPERS.length
+        try {
+          localStorage.setItem(STORAGE_KEY, String(next))
+          localStorage.setItem(ENABLED_KEY, 'true')
+        } catch {}
+        return next
+      })
+    const onToggle = () => toggleEnabled()
+    const onSet = (e: Event) => {
+      const idx = Number((e as CustomEvent).detail)
+      if (Number.isInteger(idx)) selectSlide(idx)
+    }
+    window.addEventListener('ayin:wallpaper-next', onNext)
+    window.addEventListener('ayin:wallpaper-toggle', onToggle)
+    window.addEventListener('ayin:wallpaper-set', onSet)
+    return () => {
+      window.removeEventListener('ayin:wallpaper-next', onNext)
+      window.removeEventListener('ayin:wallpaper-toggle', onToggle)
+      window.removeEventListener('ayin:wallpaper-set', onSet)
+    }
+  }, [selectSlide, toggleEnabled])
 
   return (
     <div
       className="pointer-events-none absolute inset-0 overflow-hidden select-none"
       aria-hidden="false"
     >
-      {/* Full-bleed crossfade wallpaper slides */}
-      <div className="absolute inset-0">
-        {DEFAULT_WALLPAPERS.map((slide, index) => {
-          const isActive = index === activeIndex
-          return (
-            <div
-              key={slide.src}
-              className={clsx(
-                'absolute inset-0 transition-opacity duration-[1300ms] ease-in-out',
-                isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0',
-              )}
-            >
-              <img
-                src={slide.src}
-                alt={slide.title}
-                loading={index === 0 ? 'eager' : 'lazy'}
-                decoding="async"
+      {enabled && (
+        <>
+          {/* Full-bleed crossfade wallpaper slides */}
+          <div className="absolute inset-0">
+            {DEFAULT_WALLPAPERS.map((slide, index) => {
+              const isActive = index === activeIndex
+              return (
+                <div
+                  key={slide.src}
+                  className={clsx(
+                    'absolute inset-0 transition-opacity duration-[1300ms] ease-in-out',
+                    isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0',
+                  )}
+                >
+                  <img
+                    src={slide.src}
+                    alt={slide.title}
+                    loading={index === 0 ? 'eager' : 'lazy'}
+                    decoding="async"
+                    className={clsx(
+                      'size-full object-cover object-center transition-transform duration-[8000ms] ease-out',
+                      isActive ? 'scale-[1.04]' : 'scale-100',
+                    )}
+                  />
+                </div>
+              )
+            })}
+          </div>
+
+          {/* Soft light/dark readability veil */}
+          <div className="absolute inset-0 z-[2] bg-gradient-to-b from-white/55 via-white/35 to-white/75 dark:from-zinc-950/68 dark:via-zinc-950/48 dark:to-zinc-950/85" />
+
+          {/* Floating starlight & sakura petal particles */}
+          <div
+            className="pointer-events-none absolute inset-0 z-[3] overflow-hidden"
+            aria-hidden="true"
+          >
+            {PARTICLES.map((p, idx) => (
+              <span
+                key={idx}
                 className={clsx(
-                  'size-full object-cover object-center transition-transform duration-[8000ms] ease-out',
-                  isActive ? 'scale-[1.04]' : 'scale-100',
+                  'ayin-cover-particle absolute -top-[8%]',
+                  p.isPetal
+                    ? 'rounded-[80%_5%_80%_5%] bg-pink-200/80'
+                    : 'rounded-full bg-white/75 shadow-[0_0_10px_rgba(255,255,255,0.45)]',
                 )}
+                style={
+                  {
+                    left: `${p.x}%`,
+                    width: `${p.isPetal ? p.size * 1.5 : p.size}px`,
+                    height: `${p.size}px`,
+                    '--ayin-drift': `${p.drift}vw`,
+                    '--ayin-delay': `${p.delay}s`,
+                    '--ayin-duration': `${p.duration}s`,
+                  } as CSSProperties
+                }
               />
-            </div>
-          )
-        })}
-      </div>
+            ))}
+          </div>
 
-      {/* Soft light/dark atmospheric readability veil so Shiro hero text stays crisp */}
-      <div className="absolute inset-0 z-[2] bg-gradient-to-b from-white/55 via-white/35 to-white/75 dark:from-zinc-950/65 dark:via-zinc-950/45 dark:to-zinc-950/80" />
+          {/* 3-layer flowing SVG wave blending into Shiro's root background */}
+          <div
+            className="pointer-events-none absolute inset-x-0 -bottom-px z-[4] h-16 overflow-hidden md:h-24"
+            aria-hidden="true"
+          >
+            <svg
+              className="ayin-wave-back absolute bottom-0 h-full w-[200%] max-w-none opacity-40"
+              style={{ fill: 'var(--color-root-bg)' }}
+              viewBox="0 0 1440 120"
+              preserveAspectRatio="none"
+            >
+              <path d="M0 56 Q180 -12 360 56 T720 56 T1080 56 T1440 56 V120 H0 Z" />
+            </svg>
+            <svg
+              className="ayin-wave-middle absolute bottom-0 h-[85%] w-[200%] max-w-none opacity-65"
+              style={{ fill: 'var(--color-root-bg)' }}
+              viewBox="0 0 1440 120"
+              preserveAspectRatio="none"
+            >
+              <path d="M0 56 Q180 -12 360 56 T720 56 T1080 56 T1440 56 V120 H0 Z" />
+            </svg>
+            <svg
+              className="ayin-wave-front absolute bottom-0 h-[68%] w-[200%] max-w-none"
+              style={{ fill: 'var(--color-root-bg)' }}
+              viewBox="0 0 1440 120"
+              preserveAspectRatio="none"
+            >
+              <path d="M0 56 Q180 -12 360 56 T720 56 T1080 56 T1440 56 V120 H0 Z" />
+            </svg>
+          </div>
+        </>
+      )}
 
-      {/* Floating starlight & sakura petal particles */}
-      <div
-        className="pointer-events-none absolute inset-0 z-[3] overflow-hidden"
-        aria-hidden="true"
-      >
-        {PARTICLES.map((p, idx) => (
-          <span
-            key={idx}
-            className={clsx(
-              'ayin-cover-particle absolute -top-[8%]',
-              p.isPetal
-                ? 'rounded-[80%_5%_80%_5%] bg-pink-200/80'
-                : 'rounded-full bg-white/75 shadow-[0_0_10px_rgba(255,255,255,0.45)]',
-            )}
-            style={
-              {
-                left: `${p.x}%`,
-                width: `${p.isPetal ? p.size * 1.5 : p.size}px`,
-                height: `${p.size}px`,
-                '--ayin-drift': `${p.drift}vw`,
-                '--ayin-delay': `${p.delay}s`,
-                '--ayin-duration': `${p.duration}s`,
-              } as CSSProperties
-            }
-          />
-        ))}
-      </div>
-
-      {/* 3-layer flowing SVG wave blending into Shiro's root background */}
-      <div
-        className="pointer-events-none absolute inset-x-0 -bottom-px z-[4] h-16 overflow-hidden md:h-24"
-        aria-hidden="true"
-      >
-        <svg
-          className="ayin-wave-back absolute bottom-0 h-full w-[200%] max-w-none opacity-40"
-          style={{ fill: 'var(--color-root-bg)' }}
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-        >
-          <path d="M0 56 Q180 -12 360 56 T720 56 T1080 56 T1440 56 V120 H0 Z" />
-        </svg>
-        <svg
-          className="ayin-wave-middle absolute bottom-0 h-[85%] w-[200%] max-w-none opacity-65"
-          style={{ fill: 'var(--color-root-bg)' }}
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-        >
-          <path d="M0 56 Q180 -12 360 56 T720 56 T1080 56 T1440 56 V120 H0 Z" />
-        </svg>
-        <svg
-          className="ayin-wave-front absolute bottom-0 h-[68%] w-[200%] max-w-none"
-          style={{ fill: 'var(--color-root-bg)' }}
-          viewBox="0 0 1440 120"
-          preserveAspectRatio="none"
-        >
-          <path d="M0 56 Q180 -12 360 56 T720 56 T1080 56 T1440 56 V120 H0 Z" />
-        </svg>
-      </div>
-
-      {/* Bottom-right wallpaper switcher controls (01~04 thumbnails + prev/next) */}
+      {/* Bottom-right wallpaper switcher + Pure Paper Mode Toggle */}
       <div
         className="pointer-events-auto absolute right-4 bottom-20 z-[15] flex items-center gap-2 md:right-8 md:bottom-24"
         role="group"
-        aria-label="切换首页壁纸"
+        aria-label="切换首页壁纸或纸张模式"
       >
         <button
           type="button"
-          onClick={() => selectSlide(activeIndex - 1)}
-          aria-label="上一张壁纸"
-          title="上一张壁纸"
-          className="flex size-8 items-center justify-center rounded-full border border-white/60 bg-slate-900/35 text-white backdrop-blur-md transition hover:bg-white/25"
+          onClick={toggleEnabled}
+          title={enabled ? '切换为纯净纸张白底' : '开启氛围轮播壁纸'}
+          className={clsx(
+            'rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition',
+            enabled
+              ? 'border-white/55 bg-slate-900/35 text-white hover:bg-white/25'
+              : 'border-zinc-300 bg-white/90 text-zinc-700 shadow-sm hover:border-accent hover:text-accent dark:border-zinc-700 dark:bg-zinc-900/90 dark:text-zinc-200',
+          )}
         >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-        <button
-          type="button"
-          onClick={() => selectSlide(activeIndex + 1)}
-          aria-label="下一张壁纸"
-          title="下一张壁纸"
-          className="flex size-8 items-center justify-center rounded-full border border-white/60 bg-slate-900/35 text-white backdrop-blur-md transition hover:bg-white/25"
-        >
-          <svg
-            viewBox="0 0 24 24"
-            className="size-4"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m9 18 6-6-6-6" />
-          </svg>
+          {enabled ? '纯净模式' : '开启壁纸'}
         </button>
 
-        <div className="flex items-center gap-1.5 md:gap-2">
-          {DEFAULT_WALLPAPERS.map((slide, index) => {
-            const isActive = index === activeIndex
-            return (
-              <button
-                key={slide.src}
-                type="button"
-                onClick={() => selectSlide(index)}
-                aria-current={isActive ? 'true' : undefined}
-                aria-label={`切换到第 ${index + 1} 张壁纸：${slide.title}`}
-                title={slide.title}
-                className={clsx(
-                  'relative h-9 w-14 overflow-hidden rounded-md border-2 bg-slate-700 shadow-lg transition-all duration-300 md:h-11 md:w-[4.5rem]',
-                  isActive
-                    ? '-translate-y-1.5 border-white shadow-[0_0_0_2px_rgba(255,202,218,0.85),0_10px_22px_rgba(7,11,30,0.45)]'
-                    : 'border-white/60 opacity-85 hover:-translate-y-1 hover:opacity-100',
-                )}
+        {enabled && (
+          <>
+            <button
+              type="button"
+              onClick={() => selectSlide(activeIndex - 1)}
+              aria-label="上一张壁纸"
+              title="上一张壁纸"
+              className="flex size-8 items-center justify-center rounded-full border border-white/60 bg-slate-900/35 text-white backdrop-blur-md transition hover:bg-white/25"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
               >
-                <img
-                  src={slide.thumb}
-                  alt={slide.title}
-                  className="size-full object-cover"
-                />
-                <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 to-transparent px-1.5 py-0.5 text-left text-[10px] font-bold text-white">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => selectSlide(activeIndex + 1)}
+              aria-label="下一张壁纸"
+              title="下一张壁纸"
+              className="flex size-8 items-center justify-center rounded-full border border-white/60 bg-slate-900/35 text-white backdrop-blur-md transition hover:bg-white/25"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                className="size-4"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+
+            <div className="flex items-center gap-1.5 md:gap-2">
+              {DEFAULT_WALLPAPERS.map((slide, index) => {
+                const isActive = index === activeIndex
+                return (
+                  <button
+                    key={slide.src}
+                    type="button"
+                    onClick={() => selectSlide(index)}
+                    aria-current={isActive ? 'true' : undefined}
+                    aria-label={`切换到第 ${index + 1} 张壁纸：${slide.title}`}
+                    title={slide.title}
+                    className={clsx(
+                      'relative h-9 w-14 overflow-hidden rounded-md border-2 bg-slate-700 shadow-lg transition-all duration-300 md:h-11 md:w-[4.5rem]',
+                      isActive
+                        ? '-translate-y-1.5 border-white shadow-[0_0_0_2px_rgba(255,202,218,0.85),0_10px_22px_rgba(7,11,30,0.45)]'
+                        : 'border-white/60 opacity-85 hover:-translate-y-1 hover:opacity-100',
+                    )}
+                  >
+                    <img
+                      src={slide.thumb}
+                      alt={slide.title}
+                      className="size-full object-cover"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/75 to-transparent px-1.5 py-0.5 text-left text-[10px] font-bold text-white">
+                      {String(index + 1).padStart(2, '0')}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          </>
+        )}
       </div>
     </div>
   )
