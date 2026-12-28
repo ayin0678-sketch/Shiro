@@ -25,6 +25,8 @@ import {
   useAppConfigSelector,
 } from '~/providers/root/aggregation-data-provider'
 
+import { WallpaperHeroBackground } from '~/components/widgets/ayin/WallpaperHeroBackground'
+
 import { TwoColumnLayout } from './TwoColumnLayout'
 
 export const Hero = () => {
@@ -38,9 +40,11 @@ export const Hero = () => {
   const titleAnimateD =
     title.template.reduce((acc, cur) => acc + (cur.text?.length || 0), 0) * 50
   return (
-    <div className="mx-auto mt-20 min-w-0 max-w-7xl overflow-hidden lg:mt-[-4.5rem] lg:h-dvh lg:min-h-[800px] lg:px-8">
+    <section className="relative left-1/2 -ml-[50vw] -mt-[4.5rem] w-screen overflow-hidden pt-[4.5rem] lg:min-h-dvh">
+      <WallpaperHeroBackground />
+      <div className="relative z-10 mx-auto min-w-0 max-w-7xl px-4 pb-28 pt-10 lg:h-[calc(100dvh-4.5rem)] lg:min-h-[720px] lg:px-8 lg:pb-24 lg:pt-0">
       <TwoColumnLayout
-        leftContainerClassName="mt-[120px] lg:mt-0 lg:h-[15rem] lg:h-1/2"
+        leftContainerClassName="mt-[48px] lg:mt-0 lg:h-[15rem] lg:h-1/2"
         rightContainerClassName="lg:flex lg:justify-end lg:items-end"
       >
         <>
@@ -128,7 +132,8 @@ export const Hero = () => {
           </span>
         </m.div>
       </TwoColumnLayout>
-    </div>
+      </div>
+    </section>
   )
 }
 
