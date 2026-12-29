@@ -867,10 +867,23 @@ export const FloatingMusicPlayer = () => {
           <button
             type="button"
             onClick={() => setDrawerOpen((v) => !v)}
-            className="max-w-[104px] min-w-0 text-left sm:max-w-[132px]"
+            className="max-w-[110px] min-w-0 text-left sm:max-w-[138px]"
           >
-            <span className="block truncate text-xs font-semibold text-zinc-800 dark:text-zinc-100">
-              {currentTrack?.title || '加载歌单...'}
+            <span className="flex items-center gap-1.5">
+              {isPlaying && (
+                <span
+                  className="inline-flex h-3 shrink-0 items-end gap-[2px] text-accent"
+                  aria-hidden="true"
+                >
+                  <i className="ayin-eq-bar ayin-eq-bar-1" />
+                  <i className="ayin-eq-bar ayin-eq-bar-2" />
+                  <i className="ayin-eq-bar ayin-eq-bar-3" />
+                  <i className="ayin-eq-bar ayin-eq-bar-4" />
+                </span>
+              )}
+              <span className="block truncate text-xs font-semibold text-zinc-800 dark:text-zinc-100">
+                {currentTrack?.title || '加载歌单...'}
+              </span>
             </span>
             <span className="block truncate text-[10px] text-zinc-500 dark:text-zinc-400">
               {currentTrack?.artist || '多音源'}

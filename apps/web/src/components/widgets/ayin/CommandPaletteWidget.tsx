@@ -24,6 +24,9 @@ export const CommandPaletteWidget = () => {
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [readerFont, setReaderFont] = useState<'sans' | 'serif'>('sans')
   const [readerSize, setReaderSize] = useState<'md' | 'lg' | 'xl'>('md')
+  const [siteStyle, setSiteStyle] = useState<'shiro' | 'paper' | 'swiss'>(
+    'shiro',
+  )
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -37,6 +40,11 @@ export const CommandPaletteWidget = () => {
       if (s === 'md' || s === 'lg' || s === 'xl') {
         setReaderSize(s)
         document.documentElement.setAttribute('data-ayin-fontsize', s)
+      }
+      const st = localStorage.getItem('ayin-site-style')
+      if (st === 'shiro' || st === 'paper' || st === 'swiss') {
+        setSiteStyle(st)
+        document.documentElement.setAttribute('data-ayin-style', st)
       }
     } catch {}
   }, [])
@@ -87,6 +95,24 @@ export const CommandPaletteWidget = () => {
         keywords: 'uses gear setup stack 装备 清单 好物',
         icon: '❖',
         run: () => router.push('/uses'),
+      },
+      {
+        id: 'nav-letter',
+        group: '页面导航',
+        title: '岁月信箱 · 时间胶囊',
+        subtitle: '3D 火漆信封与倒计时解封 · 写给未来的自己',
+        keywords: 'letter capsule time mail 岁月 信箱 时间胶囊 信件',
+        icon: '✉',
+        run: () => router.push('/letter'),
+      },
+      {
+        id: 'nav-achievements',
+        group: '页面导航',
+        title: '极简成就徽章馆',
+        subtitle: '零成本建站、图床迁徙与数字花园里程碑证书',
+        keywords: 'achievements badges medals 成就 徽章 里程碑',
+        icon: '🏅',
+        run: () => router.push('/achievements'),
       },
       {
         id: 'nav-timeline',
@@ -147,6 +173,27 @@ export const CommandPaletteWidget = () => {
         icon: '◐',
         run: () =>
           window.dispatchEvent(new CustomEvent('ayin:wallpaper-toggle')),
+      },
+      {
+        id: 'site-style',
+        group: '视觉与主题',
+        title: `全站气质风格：当前「${siteStyle === 'shiro' ? 'Shiro 清透' : siteStyle === 'paper' ? '暖纸手账' : '瑞士极简'}」（点击切换）`,
+        subtitle: '在 Shiro 清透 / 暖纸手账 / 瑞士极简三套美学间无缝切换',
+        keywords: 'style paper swiss theme life 风格 暖纸 手账 瑞士 换肤',
+        icon: '◈',
+        run: () => {
+          const next: 'shiro' | 'paper' | 'swiss' =
+            siteStyle === 'shiro'
+              ? 'paper'
+              : siteStyle === 'paper'
+                ? 'swiss'
+                : 'shiro'
+          setSiteStyle(next)
+          document.documentElement.setAttribute('data-ayin-style', next)
+          try {
+            localStorage.setItem('ayin-site-style', next)
+          } catch {}
+        },
       },
       {
         id: 'reader-font',
@@ -256,7 +303,7 @@ export const CommandPaletteWidget = () => {
           window.dispatchEvent(new CustomEvent('ayin:pet-toggle-hide')),
       },
     ],
-    [readerFont, readerSize, resolvedTheme, router, setTheme],
+    [readerFont, readerSize, resolvedTheme, router, setTheme, siteStyle],
   )
 
   const filtered = useMemo(() => {
@@ -316,17 +363,17 @@ export const CommandPaletteWidget = () => {
 
   return (
     <>
-      {/* Ultra-minimal floating shortcut button */}
+      {/* Ultra-minimal floating shortcut chip */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         title="快捷命令面板 (Ctrl + J)"
         aria-label="打开快捷命令面板"
-        className="fixed bottom-[4.5rem] left-4 z-40 inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/85 px-2.5 py-1 text-[11px] font-medium text-zinc-600 shadow-sm backdrop-blur-md transition hover:border-accent/60 hover:text-accent dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-300"
+        className="fixed bottom-[4.35rem] left-4 z-40 inline-flex h-7 items-center gap-1.5 rounded-full border border-zinc-200/75 bg-white/75 px-2.5 text-[10.5px] font-medium text-zinc-500 shadow-sm backdrop-blur-md transition hover:border-accent/60 hover:bg-white hover:text-accent dark:border-zinc-700/75 dark:bg-zinc-900/75 dark:text-zinc-400 dark:hover:bg-zinc-900"
       >
         <span className="text-accent">✦</span>
         <span className="hidden sm:inline">控制台</span>
-        <kbd className="rounded bg-zinc-100 px-1 py-0.5 font-mono text-[10px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+        <kbd className="rounded bg-zinc-100/90 px-1 py-0.5 font-mono text-[9.5px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
           Ctrl+J
         </kbd>
       </button>
