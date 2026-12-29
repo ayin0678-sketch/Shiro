@@ -1,5 +1,7 @@
 'use client'
 
+import { Link } from '~/i18n/navigation'
+
 import { SpotlightCard } from './SpotlightCard'
 
 const NOW_ITEMS = [
@@ -58,9 +60,12 @@ export const NowAndStackCard = () => (
             实时状态
           </span>
         </div>
-        <span className="text-[11px] text-zinc-400 dark:text-zinc-500">
-          生活与技术同频
-        </span>
+        <Link
+          href="/now"
+          className="text-[11px] text-zinc-400 transition hover:text-accent dark:text-zinc-500"
+        >
+          全部近况 ↗
+        </Link>
       </div>
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
