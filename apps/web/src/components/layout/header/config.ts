@@ -27,6 +27,13 @@ export interface IHeaderMenu {
   search?: Record<string, string>
   do?: () => void
 }
+
+const dispatchEventSafe = (name: string) => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(name))
+  }
+}
+
 export const headerMenuConfig: IHeaderMenu[] = [
   {
     title: '首页',
@@ -92,6 +99,39 @@ export const headerMenuConfig: IHeaderMenu[] = [
   },
 
   {
+    title: '档案馆',
+    icon: h(IonBook),
+    path: '/gallery',
+    subMenu: [
+      {
+        title: '光影画廊',
+        icon: h('span', { className: 'text-sm leading-none' }, '🖼️'),
+        path: '/gallery',
+      },
+      {
+        title: '书影音阁',
+        icon: h('span', { className: 'text-sm leading-none' }, '🎬'),
+        path: '/shelf',
+      },
+      {
+        title: '岁月信箱',
+        icon: h('span', { className: 'text-sm leading-none' }, '✉️'),
+        path: '/letter',
+      },
+      {
+        title: '成就徽章',
+        icon: h('span', { className: 'text-sm leading-none' }, '🏅'),
+        path: '/achievements',
+      },
+      {
+        title: '装备架构',
+        icon: h('span', { className: 'text-sm leading-none' }, '❖'),
+        path: '/uses',
+      },
+    ],
+  },
+
+  {
     title: '思考',
     titleKey: 'nav_thinking',
     icon: h(MdiLightbulbOn20),
@@ -104,6 +144,30 @@ export const headerMenuConfig: IHeaderMenu[] = [
     icon: h(FaSolidCircleNotch),
     path: '#',
     subMenu: [
+      {
+        title: '番茄专注钟',
+        icon: h('span', { className: 'text-sm leading-none' }, '⏱️'),
+        path: '#action-pomodoro',
+        do: () => dispatchEventSafe('ayin:pomodoro-toggle'),
+      },
+      {
+        title: '环境白噪音',
+        icon: h('span', { className: 'text-sm leading-none' }, '🌧️'),
+        path: '#action-ambient',
+        do: () => dispatchEventSafe('ayin:ambient-toggle'),
+      },
+      {
+        title: '切换风格',
+        icon: h('span', { className: 'text-sm leading-none' }, '🎨'),
+        path: '#action-style',
+        do: () => dispatchEventSafe('ayin:style-cycle'),
+      },
+      {
+        title: '随机漫游',
+        icon: h('span', { className: 'text-sm leading-none' }, '🎲'),
+        path: '#action-random',
+        do: () => dispatchEventSafe('ayin:random-wander'),
+      },
       {
         title: '友链',
         titleKey: 'nav_friends',

@@ -1,5 +1,6 @@
 import { ClientOnly } from '~/components/common/ClientOnly'
 import { FABContainer } from '~/components/ui/fab'
+import { AmbientSoundWidget } from '~/components/widgets/ayin/AmbientSoundWidget'
 import { CommandPaletteWidget } from '~/components/widgets/ayin/CommandPaletteWidget'
 import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlayer'
 import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidget'
@@ -22,6 +23,7 @@ export const Root: Component = ({ children }) => (
       <FABContainer />
       <CommandPaletteWidget />
       <FocusPomodoroWidget />
+      <AmbientSoundWidget />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
       <RootDataAttributeBinder />

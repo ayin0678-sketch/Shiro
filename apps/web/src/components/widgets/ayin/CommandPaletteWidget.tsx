@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { useTheme } from 'next-themes'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { useRouter } from '~/i18n/navigation'
+import { usePathname, useRouter } from '~/i18n/navigation'
 
 interface CommandItem {
   id: string
@@ -18,16 +18,25 @@ interface CommandItem {
 
 export const CommandPaletteWidget = () => {
   const router = useRouter()
+  const pathname = usePathname()
   const { resolvedTheme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
+  const [toastMsg, setToastMsg] = useState('')
   const [readerFont, setReaderFont] = useState<'sans' | 'serif'>('sans')
   const [readerSize, setReaderSize] = useState<'md' | 'lg' | 'xl'>('md')
   const [siteStyle, setSiteStyle] = useState<'shiro' | 'paper' | 'swiss'>(
     'shiro',
   )
   const inputRef = useRef<HTMLInputElement | null>(null)
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg)
+    window.setTimeout(() => {
+      setToastMsg((prev) => (prev === msg ? '' : prev))
+    }, 2200)
+  }
 
   useEffect(() => {
     try {
@@ -48,6 +57,52 @@ export const CommandPaletteWidget = () => {
       }
     } catch {}
   }, [])
+
+  useEffect(() => {
+    const onStyleCycle = () => {
+      setSiteStyle((prev) => {
+        const next: 'shiro' | 'paper' | 'swiss' =
+          prev === 'shiro' ? 'paper' : prev === 'paper' ? 'swiss' : 'shiro'
+        document.documentElement.setAttribute('data-ayin-style', next)
+        try {
+          localStorage.setItem('ayin-site-style', next)
+        } catch {}
+        const label =
+          next === 'shiro'
+            ? 'Shiro 清透'
+            : next === 'paper'
+              ? '暖纸手账'
+              : '瑞士极简'
+        showToast(`已切换全站风格：${label}`)
+        return next
+      })
+    }
+
+    const onRandomWander = () => {
+      const routes = [
+        '/posts',
+        '/notes',
+        '/gallery',
+        '/shelf',
+        '/letter',
+        '/achievements',
+        '/uses',
+        '/timeline',
+        '/friends',
+      ]
+      const pool = routes.filter((r) => r !== pathname)
+      const target = pool[Math.floor(Math.random() * pool.length)] || '/gallery'
+      showToast('🎲 正在随机漫游...')
+      router.push(target)
+    }
+
+    window.addEventListener('ayin:style-cycle', onStyleCycle)
+    window.addEventListener('ayin:random-wander', onRandomWander)
+    return () => {
+      window.removeEventListener('ayin:style-cycle', onStyleCycle)
+      window.removeEventListener('ayin:random-wander', onRandomWander)
+    }
+  }, [pathname, router])
 
   const commands = useMemo<CommandItem[]>(
     () => [
@@ -86,6 +141,15 @@ export const CommandPaletteWidget = () => {
         keywords: 'gallery photos wallpapers 画廊 相册 壁纸',
         icon: '◈',
         run: () => router.push('/gallery'),
+      },
+      {
+        id: 'nav-shelf',
+        group: '页面导航',
+        title: '书影音阁（Media Shelf）',
+        subtitle: '番剧、电影与书架档案 · 支持随机盲盒与本地记录',
+        keywords: 'shelf anime movie book bangumi 书影音 番剧 电影 书架',
+        icon: '🎬',
+        run: () => router.push('/shelf'),
       },
       {
         id: 'nav-uses',
@@ -242,6 +306,38 @@ export const CommandPaletteWidget = () => {
           window.dispatchEvent(new CustomEvent('ayin:pomodoro-toggle')),
       },
       {
+        id: 'ambient-mixer',
+        group: '音乐与桌宠',
+        title: '伴读声景：打开 / 关闭「环境白噪音混音台」',
+        subtitle: '细雨 / 海风 / 暖棕专注 / 壁炉微声 · 零外链纯合成',
+        keywords: 'ambient rain noise sound 白噪音 雨声 助眠 专注',
+        icon: '🌧',
+        run: () => window.dispatchEvent(new CustomEvent('ayin:ambient-toggle')),
+      },
+      {
+        id: 'random-wander',
+        group: '页面导航',
+        title: '手气不错：随机漫游站内页面',
+        subtitle: '在文章、画廊、书影音、岁月信箱与成就馆之间随机传送',
+        keywords: 'random lucky wander 随机 漫游 探索',
+        icon: '🎲',
+        run: () => window.dispatchEvent(new CustomEvent('ayin:random-wander')),
+      },
+      {
+        id: 'copy-url',
+        group: '页面导航',
+        title: '复制当前页面分享链接',
+        subtitle: '一键复制地址栏 URL 分享给朋友',
+        keywords: 'copy share link url 复制 分享 链接',
+        icon: '🔗',
+        run: () => {
+          void navigator.clipboard
+            ?.writeText(window.location.href)
+            .then(() => showToast('✓ 已复制当前页面链接'))
+            .catch(() => {})
+        },
+      },
+      {
         id: 'music-toggle',
         group: '音乐与桌宠',
         title: '音乐：播放 / 暂停',
@@ -363,6 +459,12 @@ export const CommandPaletteWidget = () => {
 
   return (
     <>
+      {toastMsg && (
+        <div className="fixed top-20 left-1/2 z-[80] -translate-x-1/2 rounded-full border border-accent/35 bg-white/92 px-4 py-1.5 text-xs font-medium text-zinc-800 shadow-lg backdrop-blur-md dark:bg-zinc-900/92 dark:text-zinc-100">
+          {toastMsg}
+        </div>
+      )}
+
       {/* Ultra-minimal floating shortcut chip */}
       <button
         type="button"
