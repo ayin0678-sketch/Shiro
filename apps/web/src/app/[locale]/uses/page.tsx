@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.1',
+    date: '2026.12.30',
+    title: 'Quartz 星图导航、随身工具箱、流光微边框与全网聚合快搜',
+    desc: '上线 /graph 物理弹簧星座知识图谱与 /tools 零广告随身工具箱；首页加入 Solitude 即刻手记轮播条、Magic UI 1px 主题色流光边框与悬停字符解码；Ctrl+J 接入全网多引擎快搜，分享面板支持手机扫码续读 QR。',
+  },
+  {
     version: 'v3.0',
     date: '2026.12.30',
     title: 'v3.0 里程碑：StandBy 翻页屏保、桌宠亲密度养成与全站数据备份',
@@ -280,7 +286,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.0
+            v1.0 → v3.1
           </span>
         </div>
 
