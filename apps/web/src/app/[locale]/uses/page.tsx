@@ -2,6 +2,7 @@
 
 import {
   IconCloud,
+  IconGitCommit,
   IconHeadphones,
   IconTerminal,
 } from '~/components/widgets/ayin/AyinIcons'
@@ -84,6 +85,45 @@ const DESK_GEAR: UseItem[] = [
     name: '数字花园理念',
     category: '写作习惯',
     description: '不追求完美长文，把日常折腾、踩坑笔记和生活碎片都一点点沉淀下来。',
+  },
+]
+
+const CHANGELOG = [
+  {
+    version: 'v2.4',
+    date: '2026.12.29',
+    title: '触感微音效、灵感书签库与建站日志',
+    desc: '引入纯 Web Audio 有机随机音高点击反馈、新增 /bookmarks 灵感导航库，并在本页沉淀完整建站演变时间线。',
+  },
+  {
+    version: 'v2.3',
+    date: '2026.12.29',
+    title: '手绘墨迹签名墙、分享海报与图床画廊直连',
+    desc: '上线 /guestbook 纸张画板、文章侧边连击点赞 + 高清 PNG 分享海报生成器，/gallery 支持贴入 img.ayin123.online 外链并一键设为首页壁纸。',
+  },
+  {
+    version: 'v2.2',
+    date: '2026.12.29',
+    title: '全站单色矢量设计系统大一统',
+    desc: '自研统一 1.8px 描边单色 SVG 图标库彻底清零混搭 Emoji，新增 antfu.me 风格水墨枝桠画布与 API 实时延迟状态条。',
+  },
+  {
+    version: 'v2.0',
+    date: '2026.12.29',
+    title: '顶部导航「档案馆」+ 书影音阁 + 纯合成白噪音',
+    desc: '重构顶部毛玻璃下拉导航，上线 /shelf、/letter、/achievements 独立生活档案馆与零音频文件体积的环境白噪音混音台。',
+  },
+  {
+    version: 'v1.5',
+    date: '2026.12.28',
+    title: '多音源实时歌词播放器 & 26,268 图床零丢失迁徙',
+    desc: '接入网易云 / QQ 音乐 / 24h 国际电台与 LRC 歌词同步，同步将旧服务器 26,268 张图片完整迁移至 Cloudflare R2 + D1。',
+  },
+  {
+    version: 'v1.0',
+    date: '2026.12.28',
+    title: '零成本全栈云端启航',
+    desc: '完成 Vercel + Render + MongoDB Atlas M0 + Cloudflare 代理直连部署，并配置 GitHub Actions 5 分钟全天候保活。',
   },
 ]
 
@@ -187,12 +227,67 @@ export default function UsesPage() {
         </div>
       </section>
 
+      {/* Section 4: Site Evolution Changelog & Colophon */}
+      <section id="changelog" className="mb-12 scroll-mt-24">
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-zinc-800 dark:text-zinc-100">
+            <IconGitCommit className="size-5 text-accent" />
+            <span>建站演变日志 · Changelog</span>
+          </h2>
+          <span className="font-mono text-[11px] text-zinc-400">
+            v1.0 → v2.4
+          </span>
+        </div>
+
+        <SpotlightCard className="p-5">
+          <ol className="relative space-y-5 border-l border-zinc-200 pl-5 dark:border-zinc-800">
+            {CHANGELOG.map((item) => (
+              <li key={item.version} className="relative">
+                <span className="absolute top-1.5 -left-[25px] size-2 rounded-full bg-accent ring-4 ring-white dark:ring-zinc-900" />
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md bg-accent/12 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent">
+                    {item.version}
+                  </span>
+                  <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                    {item.title}
+                  </h3>
+                  <span className="ml-auto font-mono text-[11px] text-zinc-400">
+                    {item.date}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                  {item.desc}
+                </p>
+              </li>
+            ))}
+          </ol>
+
+          {/* Minimalist Colophon Swatches */}
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-dashed border-zinc-200 pt-4 text-[11px] text-zinc-400 dark:border-zinc-800">
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[10px] uppercase">Colophon</span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 px-2 py-0.5 dark:border-zinc-700">
+                <i className="size-2 rounded-full bg-[#39C5BB]" />
+                <span>#39C5BB 初音青</span>
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 px-2 py-0.5 dark:border-zinc-700">
+                <i className="size-2 rounded-full bg-[#faf7f2] ring-1 ring-zinc-300" />
+                <span>#FAF7F2 暖纸</span>
+              </span>
+            </div>
+            <span className="font-mono text-[10px]">
+              1.8px Monochrome SVG · 0 KB DB Overhead
+            </span>
+          </div>
+        </SpotlightCard>
+      </section>
+
       <div className="flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
         <Link href="/" className="transition hover:text-accent">
           ← 返回首页
         </Link>
-        <Link href="/gallery" className="transition hover:text-accent">
-          逛逛光影画廊 →
+        <Link href="/bookmarks" className="transition hover:text-accent">
+          逛逛灵感书签库 →
         </Link>
       </div>
     </div>
