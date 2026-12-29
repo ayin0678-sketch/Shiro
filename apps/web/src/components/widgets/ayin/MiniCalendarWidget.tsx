@@ -22,6 +22,12 @@ interface CalendarTodo {
 }
 
 const TODO_KEY = 'ayin-blog-calendar-todos'
+const DAILY_HABITS = [
+  { id: 'code', icon: '💻', label: '写点代码' },
+  { id: 'read', icon: '📖', label: '读 10 页书' },
+  { id: 'water', icon: '💧', label: '喝水打卡' },
+  { id: 'sleep', icon: '🌙', label: '不熬夜' },
+] as const
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const WEEKDAY_NAMES = [
   '星期日',
@@ -118,6 +124,33 @@ export const MiniCalendarWidget = () => {
   const [editingDate, setEditingDate] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string>('')
   const [todoInput, setTodoInput] = useState('')
+  const [doneHabits, setDoneHabits] = useState<string[]>([])
+
+  useEffect(() => {
+    try {
+      const key = `ayin-habits-${toDateKey(new Date())}`
+      const raw = localStorage.getItem(key)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (Array.isArray(parsed)) setDoneHabits(parsed)
+      }
+    } catch {}
+  }, [])
+
+  const toggleHabit = (id: string) => {
+    setDoneHabits((prev) => {
+      const next = prev.includes(id)
+        ? prev.filter((item) => item !== id)
+        : [...prev, id]
+      try {
+        localStorage.setItem(
+          `ayin-habits-${toDateKey(new Date())}`,
+          JSON.stringify(next),
+        )
+      } catch {}
+      return next
+    })
+  }
   const [expanded, setExpanded] = useState(false)
   const [quoteIdx, setQuoteIdx] = useState(0)
 
@@ -327,15 +360,43 @@ export const MiniCalendarWidget = () => {
 
   return (
     <section
-      className="mx-auto mt-16 w-full max-w-6xl space-y-5 px-4 lg:px-8"
+      className="ayin-fade-up mx-auto mt-14 w-full max-w-6xl space-y-6 px-4 lg:px-8"
       aria-label="空间仪表盘与日历"
     >
+      {/* Magazine Editorial Header 01 (spring_blogs SectionIntro fusion) */}
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-zinc-200/70 pb-3 dark:border-zinc-800/80">
+        <div>
+          <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase">
+            01 / LIVING DASHBOARD
+          </span>
+          <h2 className="mt-0.5 text-base font-semibold tracking-tight text-zinc-800 dark:text-zinc-100">
+            此时此刻 · 数字花园中枢
+          </h2>
+        </div>
+        <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+          <Link
+            href="/letter"
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
+          >
+            <span>✉️</span>
+            <span>岁月信箱</span>
+          </Link>
+          <Link
+            href="/achievements"
+            className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
+          >
+            <span>🏅</span>
+            <span>成就馆</span>
+          </Link>
+        </div>
+      </div>
+
       {/* ROW 1 — 7:5 Asymmetric Modern Bento */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
         {/* LEFT COLUMN (7 cols) */}
         <div className="flex flex-col gap-5 lg:col-span-7">
           {/* Top-Left Bento: Live Clock + Year Progress + Daily Quote */}
-          <SpotlightCard className="p-6">
+          <SpotlightCard className="bg-gradient-to-br from-white/95 via-white/85 to-teal-50/40 p-6 dark:from-zinc-900/90 dark:via-zinc-900/80 dark:to-teal-950/20">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-200">
                 <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
@@ -487,12 +548,38 @@ export const MiniCalendarWidget = () => {
               )}
 
               {visibleTodos.length === 0 ? (
-                <div className="flex flex-1 flex-col items-center justify-center py-6 text-center">
-                  <p className="text-xs text-zinc-400 dark:text-zinc-500">
-                    暂无待办事项
-                  </p>
-                  <p className="mt-1 text-[11px] text-zinc-400/80 dark:text-zinc-600">
-                    点击右侧日历任意日期即可快速记一笔
+                <div className="flex flex-1 flex-col justify-between py-1">
+                  <div>
+                    <div className="mb-2 flex items-center justify-between text-[11px] text-zinc-400">
+                      <span>今日微习惯打卡</span>
+                      <span className="font-mono text-[10px] text-accent tabular-nums">
+                        {doneHabits.length}/{DAILY_HABITS.length}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {DAILY_HABITS.map((habit) => {
+                        const checked = doneHabits.includes(habit.id)
+                        return (
+                          <button
+                            key={habit.id}
+                            type="button"
+                            onClick={() => toggleHabit(habit.id)}
+                            className={clsx(
+                              'flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-[11px] transition',
+                              checked
+                                ? 'border-accent/50 bg-accent/12 font-medium text-accent'
+                                : 'border-zinc-200/75 bg-zinc-50/70 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-300',
+                            )}
+                          >
+                            <span>{checked ? '✓' : habit.icon}</span>
+                            <span className="truncate">{habit.label}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+                  <p className="mt-3 text-[10px] text-zinc-400/85 dark:text-zinc-500">
+                    暂无 DDL · 点击右侧日历任意日期可添加待办
                   </p>
                 </div>
               ) : (
@@ -604,6 +691,18 @@ export const MiniCalendarWidget = () => {
                     className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
                   >
                     装备清单
+                  </Link>
+                  <Link
+                    href="/letter"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    岁月信箱
+                  </Link>
+                  <Link
+                    href="/achievements"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    成就馆
                   </Link>
                   <a
                     href="https://api.ayin123.online/proxy/qaqdmin"
@@ -771,7 +870,23 @@ export const MiniCalendarWidget = () => {
         </div>
       </div>
 
-      {/* ROW 2 — Mirrored 5:7 Asymmetric Bento (3D Globe + Weather | Now + Marquee) */}
+      {/* Magazine Editorial Divider 02 (Breaks visual monotony between Bento rows) */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+        <div className="flex items-center gap-2.5">
+          <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase">
+            02 / PULSE & OPEN SOURCE
+          </span>
+          <span className="hidden h-px w-10 bg-zinc-200 sm:inline-block dark:bg-zinc-800" />
+          <span className="text-xs text-zinc-500 dark:text-zinc-400">
+            坐标、昼夜节律与开源轨迹
+          </span>
+        </div>
+        <span className="font-serif text-xs text-zinc-400 italic dark:text-zinc-500">
+          “慢下来，把微光和代码一起收进档案。”
+        </span>
+      </div>
+
+      {/* ROW 2 — Mirrored 5:7 Asymmetric Bento (3D Globe + Weather + Daylight | Now + Marquee) */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
         <div className="lg:col-span-5">
           <GlobeWeatherCard />

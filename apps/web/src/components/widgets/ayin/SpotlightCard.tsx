@@ -25,7 +25,7 @@ export const SpotlightCard = ({ children, className }: SpotlightCardProps) => {
       ref={cardRef}
       onMouseMove={handleMouseMove}
       className={clsx(
-        'ayin-spotlight-card group relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/80 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md transition-colors duration-300 hover:border-zinc-300/90 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:hover:border-zinc-700/90',
+        'ayin-spotlight-card ayin-bento-card group relative overflow-hidden rounded-2xl border border-zinc-200/80 bg-white/80 shadow-[0_2px_20px_rgba(15,23,42,0.03)] backdrop-blur-md transition-colors duration-300 hover:border-zinc-300/90 dark:border-zinc-800/80 dark:bg-zinc-900/70 dark:hover:border-zinc-700/90',
         className,
       )}
     >

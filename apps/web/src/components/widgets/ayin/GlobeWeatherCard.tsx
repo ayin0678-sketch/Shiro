@@ -11,6 +11,13 @@ interface WeatherState {
   icon: string
 }
 
+interface DaylightInfo {
+  timeStr: string
+  status: string
+  isDay: boolean
+  progress: number // 0..1 along daylight/night arc
+}
+
 function parseWeatherCode(code: number, isDay: number) {
   if (code === 0) return { label: '晴朗', icon: isDay ? '☀️' : '🌙' }
   if (code <= 3) return { label: '多云', icon: isDay ? '⛅' : '☁️' }
@@ -19,6 +26,36 @@ function parseWeatherCode(code: number, isDay: number) {
   if (code <= 77) return { label: '飘雪', icon: '❄️' }
   if (code <= 82) return { label: '阵雨', icon: '🌦️' }
   return { label: '雷雨', icon: '⛈️' }
+}
+
+function computeBeijingDaylight(): DaylightInfo {
+  const now = new Date()
+  // Convert to UTC+8 reliably regardless of visitor timezone
+  const utcMs = now.getTime() + now.getTimezoneOffset() * 60000
+  const bj = new Date(utcMs + 8 * 3600000)
+  const h = bj.getHours()
+  const m = bj.getMinutes()
+  const totalHours = h + m / 60
+  const isDay = totalHours >= 6 && totalHours < 18
+  const progress = isDay
+    ? (totalHours - 6) / 12
+    : ((totalHours >= 18 ? totalHours - 18 : totalHours + 6) / 12)
+
+  let status = '深夜灵感中'
+  if (h >= 6 && h < 9) status = '清晨苏醒'
+  else if (h >= 9 && h < 12) status = '上午专注'
+  else if (h >= 12 && h < 14) status = '午间小憩'
+  else if (h >= 14 && h < 18) status = '午后微风'
+  else if (h >= 18 && h < 22) status = '暮色闲暇'
+  else if (h >= 22 || h < 2) status = '深夜写代码中'
+  else status = '好梦休眠中'
+
+  return {
+    timeStr: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`,
+    status,
+    isDay,
+    progress: Math.max(0.04, Math.min(0.96, progress)),
+  }
 }
 
 // Generate deterministic Fibonacci sphere points for a crisp dotted 3D globe
@@ -63,6 +100,16 @@ export const GlobeWeatherCard = () => {
   } | null>(null)
 
   const [weather, setWeather] = useState<WeatherState | null>(null)
+  // SSR-safe null initial state to prevent hydration mismatch
+  const [daylight, setDaylight] = useState<DaylightInfo | null>(null)
+
+  useEffect(() => {
+    setDaylight(computeBeijingDaylight())
+    const timer = window.setInterval(() => {
+      setDaylight(computeBeijingDaylight())
+    }, 30000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -103,7 +150,7 @@ export const GlobeWeatherCard = () => {
     const render = (time: number) => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2)
       const cssW = canvas.clientWidth || 260
-      const cssH = canvas.clientHeight || 200
+      const cssH = canvas.clientHeight || 168
       if (
         canvas.width !== Math.round(cssW * dpr) ||
         canvas.height !== Math.round(cssH * dpr)
@@ -128,10 +175,9 @@ export const GlobeWeatherCard = () => {
         document.documentElement.classList.contains('dark')
 
       const cx = cssW * 0.5
-      const cy = cssH * 0.54
+      const cy = cssH * 0.52
       const r = Math.min(cssW, cssH) * 0.43
 
-      // Subtle atmospheric halo
       const halo = ctx.createRadialGradient(cx, cy, r * 0.55, cx, cy, r * 1.18)
       halo.addColorStop(
         0,
@@ -143,7 +189,6 @@ export const GlobeWeatherCard = () => {
       ctx.arc(cx, cy, r * 1.18, 0, Math.PI * 2)
       ctx.fill()
 
-      // Outer hairline ring
       ctx.strokeStyle = isDark
         ? 'rgba(255, 255, 255, 0.08)'
         : 'rgba(15, 23, 42, 0.08)'
@@ -169,7 +214,6 @@ export const GlobeWeatherCard = () => {
         }
       }
 
-      // Draw globe dots
       for (let i = 0; i < SPHERE_POINTS.length; i += 1) {
         const p = project(SPHERE_POINTS[i])
         if (p.depth < -0.15) continue
@@ -183,7 +227,6 @@ export const GlobeWeatherCard = () => {
         ctx.fill()
       }
 
-      // Draw pulsing beacon pin at East Asia / China
       const pin = project(HOME_PIN)
       if (pin.depth > -0.05) {
         const pulse = (time * 0.0018) % 1
@@ -236,6 +279,11 @@ export const GlobeWeatherCard = () => {
     if (dragRef.current?.id === e.pointerId) dragRef.current = null
   }
 
+  // Compute point along quadratic Bezier M(10,26) Q(100,-4) (190,26)
+  const t = daylight?.progress ?? 0.5
+  const arcX = (1 - t) * (1 - t) * 10 + 2 * (1 - t) * t * 100 + t * t * 190
+  const arcY = (1 - t) * (1 - t) * 26 + 2 * (1 - t) * t * -4 + t * t * 26
+
   return (
     <SpotlightCard className="h-full p-5">
       <div className="flex items-start justify-between gap-2">
@@ -264,7 +312,7 @@ export const GlobeWeatherCard = () => {
         </div>
       </div>
 
-      <div className="relative mt-2 flex flex-1 items-center justify-center">
+      <div className="relative mt-1 flex flex-1 items-center justify-center">
         <canvas
           ref={canvasRef}
           onPointerDown={handlePointerDown}
@@ -272,8 +320,67 @@ export const GlobeWeatherCard = () => {
           onPointerUp={handlePointerUp}
           onPointerCancel={handlePointerUp}
           aria-label="可拖拽互动的 3D 发光地球仪"
-          className="h-[190px] w-full cursor-grab touch-none active:cursor-grabbing"
+          className="h-[164px] w-full cursor-grab touch-none active:cursor-grabbing"
         />
+      </div>
+
+      {/* Daylight Solar / Lunar Arc (astro-bento-portfolio fusion) */}
+      <div className="mt-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800/90">
+        <div className="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
+          <span className="inline-flex items-center gap-1 font-medium text-zinc-600 dark:text-zinc-300">
+            <span>{daylight?.isDay ? '☀️' : '🌙'}</span>
+            <span>{daylight?.status || '此刻在线'}</span>
+          </span>
+          <span className="font-mono tabular-nums">
+            {daylight ? `BJT ${daylight.timeStr}` : 'UTC+8'}
+          </span>
+        </div>
+
+        <svg
+          viewBox="0 0 200 32"
+          className="mt-1 h-7 w-full overflow-visible"
+          aria-hidden="true"
+        >
+          <line
+            x1="8"
+            y1="26"
+            x2="192"
+            y2="26"
+            stroke="currentColor"
+            strokeOpacity="0.12"
+            strokeWidth="1"
+          />
+          <path
+            d="M 10 26 Q 100 -4 190 26"
+            fill="none"
+            stroke="currentColor"
+            strokeOpacity="0.18"
+            strokeDasharray="3 3"
+            strokeWidth="1.2"
+          />
+          {daylight && (
+            <g>
+              <circle
+                cx={arcX}
+                cy={arcY}
+                r="7"
+                fill={daylight.isDay ? '#f59e0b' : '#39C5BB'}
+                fillOpacity="0.18"
+              />
+              <circle
+                cx={arcX}
+                cy={arcY}
+                r="3.5"
+                fill={daylight.isDay ? '#f59e0b' : '#39C5BB'}
+              />
+            </g>
+          )}
+        </svg>
+        <div className="flex justify-between text-[9px] text-zinc-400/80 tabular-nums">
+          <span>{daylight?.isDay ? '06:00 日出' : '18:00 入夜'}</span>
+          <span>{daylight?.isDay ? '12:00 正午' : '00:00 子夜'}</span>
+          <span>{daylight?.isDay ? '18:00 日落' : '06:00 破晓'}</span>
+        </div>
       </div>
     </SpotlightCard>
   )

@@ -20,6 +20,7 @@ interface RepoSummary {
 }
 
 const GITHUB_USER = 'ayin0678-sketch'
+const WEEKS_TO_SHOW = 34
 
 const FEATURED_REPOS: RepoSummary[] = [
   {
@@ -75,9 +76,9 @@ export const GitHubActivityCard = () => {
     }
   }, [])
 
-  // Group into last 42 weeks (294 days) for crisp full-width fit without awkward overflow
+  // Fit last 34 weeks (238 days) into a fluid responsive grid with zero horizontal scrollbar
   const weeks = useMemo(() => {
-    const slice = days.slice(-294)
+    const slice = days.slice(-(WEEKS_TO_SHOW * 7))
     const cols: ContributionDay[][] = []
     for (let i = 0; i < slice.length; i += 7) {
       cols.push(slice.slice(i, i + 7))
@@ -124,13 +125,16 @@ export const GitHubActivityCard = () => {
         </div>
       </div>
 
-      {/* Heatmap + Compact Featured Repos */}
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-center">
-        {/* 42-Week Teal Heatmap */}
-        <div className="overflow-x-auto pb-1 lg:col-span-7">
+      {/* Responsive Zero-Scrollbar Heatmap + Compact Featured Repos */}
+      <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-center">
+        {/* Fluid 34-Week Teal Heatmap */}
+        <div className="flex flex-col justify-between gap-2.5 lg:col-span-7">
           {weeks.length > 0 ? (
             <div
-              className="inline-flex gap-[3px]"
+              className="grid w-full gap-[3px]"
+              style={{
+                gridTemplateColumns: `repeat(${weeks.length}, minmax(0, 1fr))`,
+              }}
               onMouseLeave={() => setHovered(null)}
             >
               {weeks.map((week, wIdx) => (
@@ -141,7 +145,7 @@ export const GitHubActivityCard = () => {
                       onMouseEnter={() => setHovered(day)}
                       title={`${day.date}: ${day.count} contributions`}
                       className={clsx(
-                        'size-[10px] rounded-[2.5px] transition-transform hover:scale-125',
+                        'aspect-square w-full rounded-[2.5px] transition-transform duration-150 hover:z-10 hover:scale-125',
                         LEVEL_COLORS[day.level] || LEVEL_COLORS[0],
                       )}
                     />
@@ -150,8 +154,26 @@ export const GitHubActivityCard = () => {
               ))}
             </div>
           ) : (
-            <div className="h-[88px] w-full animate-pulse rounded-xl bg-zinc-100/80 dark:bg-zinc-800/50" />
+            <div className="h-[104px] w-full animate-pulse rounded-xl bg-zinc-100/80 dark:bg-zinc-800/50" />
           )}
+
+          {/* Crisp Legend Footer */}
+          <div className="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
+            <span>最近 {WEEKS_TO_SHOW} 周活跃轨迹 · 悬停查看每日明细</span>
+            <div className="flex items-center gap-1">
+              <span>少</span>
+              {[0, 1, 2, 3, 4].map((lv) => (
+                <span
+                  key={lv}
+                  className={clsx(
+                    'size-2.5 rounded-[2px]',
+                    LEVEL_COLORS[lv],
+                  )}
+                />
+              ))}
+              <span>多</span>
+            </div>
+          </div>
         </div>
 
         {/* 3 Compact Live Repo Cards */}
@@ -162,7 +184,7 @@ export const GitHubActivityCard = () => {
               href={repo.href}
               target="_blank"
               rel="noreferrer"
-              className="group/repo flex items-center justify-between gap-2 rounded-xl border border-zinc-100 bg-zinc-50/75 px-3 py-2 transition hover:border-accent/50 dark:border-zinc-800/90 dark:bg-zinc-800/40"
+              className="group/repo flex items-center justify-between gap-2 rounded-xl border border-zinc-100 bg-zinc-50/75 px-3 py-2 transition hover:-translate-y-0.5 hover:border-accent/50 dark:border-zinc-800/90 dark:bg-zinc-800/40"
             >
               <div className="min-w-0">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-zinc-800 group-hover/repo:text-accent dark:text-zinc-100">
@@ -173,7 +195,7 @@ export const GitHubActivityCard = () => {
                   {repo.description}
                 </p>
               </div>
-              <span className="shrink-0 text-[11px] text-zinc-300 transition group-hover/repo:text-accent dark:text-zinc-600">
+              <span className="shrink-0 text-[11px] text-zinc-300 transition group-hover/repo:translate-x-0.5 group-hover/repo:text-accent dark:text-zinc-600">
                 ↗
               </span>
             </a>
