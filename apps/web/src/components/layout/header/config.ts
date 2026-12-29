@@ -15,6 +15,18 @@ import {
   MdiLightbulbOn20,
   RMixPlanet,
 } from '~/components/icons/menu-collection'
+import {
+  IconArchive,
+  IconAward,
+  IconCloudRain,
+  IconFilm,
+  IconImage,
+  IconLayers,
+  IconMail,
+  IconPalette,
+  IconShuffle,
+  IconTimer,
+} from '~/components/widgets/ayin/AyinIcons'
 
 export interface IHeaderMenu {
   title: string
@@ -25,6 +37,7 @@ export interface IHeaderMenu {
   subMenu?: Omit<IHeaderMenu, 'exclude'>[]
   exclude?: string[]
   search?: Record<string, string>
+  dividerBefore?: boolean
   do?: () => void
 }
 
@@ -100,32 +113,32 @@ export const headerMenuConfig: IHeaderMenu[] = [
 
   {
     title: '档案馆',
-    icon: h(IonBook),
+    icon: h(IconArchive),
     path: '/gallery',
     subMenu: [
       {
         title: '光影画廊',
-        icon: h('span', { className: 'text-sm leading-none' }, '🖼️'),
+        icon: h(IconImage),
         path: '/gallery',
       },
       {
         title: '书影音阁',
-        icon: h('span', { className: 'text-sm leading-none' }, '🎬'),
+        icon: h(IconFilm),
         path: '/shelf',
       },
       {
         title: '岁月信箱',
-        icon: h('span', { className: 'text-sm leading-none' }, '✉️'),
+        icon: h(IconMail),
         path: '/letter',
       },
       {
         title: '成就徽章',
-        icon: h('span', { className: 'text-sm leading-none' }, '🏅'),
+        icon: h(IconAward),
         path: '/achievements',
       },
       {
         title: '装备架构',
-        icon: h('span', { className: 'text-sm leading-none' }, '❖'),
+        icon: h(IconLayers),
         path: '/uses',
       },
     ],
@@ -146,25 +159,25 @@ export const headerMenuConfig: IHeaderMenu[] = [
     subMenu: [
       {
         title: '番茄专注钟',
-        icon: h('span', { className: 'text-sm leading-none' }, '⏱️'),
+        icon: h(IconTimer),
         path: '#action-pomodoro',
         do: () => dispatchEventSafe('ayin:pomodoro-toggle'),
       },
       {
         title: '环境白噪音',
-        icon: h('span', { className: 'text-sm leading-none' }, '🌧️'),
+        icon: h(IconCloudRain),
         path: '#action-ambient',
         do: () => dispatchEventSafe('ayin:ambient-toggle'),
       },
       {
         title: '切换风格',
-        icon: h('span', { className: 'text-sm leading-none' }, '🎨'),
+        icon: h(IconPalette),
         path: '#action-style',
         do: () => dispatchEventSafe('ayin:style-cycle'),
       },
       {
         title: '随机漫游',
-        icon: h('span', { className: 'text-sm leading-none' }, '🎲'),
+        icon: h(IconShuffle),
         path: '#action-random',
         do: () => dispatchEventSafe('ayin:random-wander'),
       },
@@ -173,6 +186,7 @@ export const headerMenuConfig: IHeaderMenu[] = [
         titleKey: 'nav_friends',
         icon: h(FaSolidUserFriends),
         path: '/friends',
+        dividerBefore: true,
       },
       {
         title: '项目',
