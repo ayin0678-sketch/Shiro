@@ -1,16 +1,27 @@
 'use client'
 
 import clsx from 'clsx'
+import type { ComponentType, SVGProps } from 'react'
 import { useState } from 'react'
 
 import { Link } from '~/i18n/navigation'
 
+import {
+  IconBook,
+  IconCloud,
+  IconHeadphones,
+  IconImage,
+  IconMail,
+  IconPaw,
+  IconPen,
+  IconZap,
+} from './AyinIcons'
 import { SpotlightCard } from './SpotlightCard'
 
 interface AchievementBadge {
   id: string
   serial: string
-  icon: string
+  Icon: ComponentType<SVGProps<SVGSVGElement>>
   title: string
   subtitle: string
   rarity: 'SSR' | 'SR' | 'R'
@@ -23,7 +34,7 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'zero-cost-architect',
     serial: 'AYIN-2026-001',
-    icon: '☁️',
+    Icon: IconCloud,
     title: '零成本云架构师',
     subtitle: 'Vercel + Render + Atlas + Cloudflare 全链路免费直连',
     rarity: 'SSR',
@@ -35,7 +46,7 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'imgbed-migrator',
     serial: 'AYIN-2026-002',
-    icon: '🖼️',
+    Icon: IconImage,
     title: '26,268 光影迁徙者',
     subtitle: '零丢失迁移两万六千余张历史图片至 CF R2 + D1',
     rarity: 'SSR',
@@ -47,7 +58,7 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'eternal-keeper',
     serial: 'AYIN-2026-003',
-    icon: '⚡',
+    Icon: IconZap,
     title: '永不休眠守护者',
     subtitle: 'GitHub Actions 每 5 分钟自动心跳保活',
     rarity: 'SR',
@@ -59,7 +70,7 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'multi-source-dj',
     serial: 'AYIN-2026-004',
-    icon: '🎧',
+    Icon: IconHeadphones,
     title: '多音源声景主理人',
     subtitle: '网易云 / QQ 音乐 / 24h 国际电台 + 实时歌词同步',
     rarity: 'SR',
@@ -71,7 +82,7 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'pet-artisan',
     serial: 'AYIN-2026-005',
-    icon: '🐾',
+    Icon: IconPaw,
     title: '四姿态猫耳驯兽师',
     subtitle: '零重渲染 60fps 全屏漫游桌宠',
     rarity: 'SR',
@@ -83,19 +94,19 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'yohaku-curator',
     serial: 'AYIN-2026-006',
-    icon: '📖',
+    Icon: IconBook,
     title: '余白美学践行者',
-    subtitle: '杂志级阅读排版 + 三套全站换肤风格引擎',
+    subtitle: '杂志级阅读排版 + 四套全站换肤风格引擎',
     rarity: 'R',
     unlocked: true,
     date: '2026.12.29',
     story:
-      '融汇余白阅读美学、暖纸手账与瑞士极简网格，在 Ctrl+J 控制台即可随时切换字体、字号与整站氛围。',
+      '融汇余白阅读美学、暖纸手账、水墨枝桠与瑞士极简网格，在 Ctrl+J 控制台即可随时切换字体、字号与整站氛围。',
   },
   {
     id: 'first-ten-essays',
     serial: 'AYIN-2027-007',
-    icon: '✍️',
+    Icon: IconPen,
     title: '十篇长文里程碑',
     subtitle: '在数字花园写满 10 篇原创深度文稿',
     rarity: 'SR',
@@ -107,7 +118,7 @@ const BADGES: AchievementBadge[] = [
   {
     id: 'time-postman',
     serial: 'AYIN-2027-008',
-    icon: '✉️',
+    Icon: IconMail,
     title: '跨越时间的邮差',
     subtitle: '在岁月信箱拆开第一封到期解封的时间胶囊',
     rarity: 'R',
@@ -179,8 +190,8 @@ export const AchievementsWallClient = () => {
               )}
             >
               <div className="flex items-start justify-between">
-                <div className="flex size-12 items-center justify-center rounded-2xl border border-zinc-200/80 bg-zinc-50/90 text-2xl shadow-sm dark:border-zinc-700/80 dark:bg-zinc-800/80">
-                  {badge.icon}
+                <div className="flex size-12 items-center justify-center rounded-2xl border border-zinc-200/80 bg-zinc-50/90 text-zinc-700 shadow-sm dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-200">
+                  <badge.Icon className="size-5 text-accent" />
                 </div>
                 <span
                   className={clsx(
@@ -235,8 +246,8 @@ export const AchievementsWallClient = () => {
             </div>
 
             <div className="mt-5 flex flex-col items-center text-center">
-              <div className="flex size-16 items-center justify-center rounded-3xl border border-accent/30 bg-accent/10 text-3xl shadow-inner">
-                {selected.icon}
+              <div className="flex size-16 items-center justify-center rounded-3xl border border-accent/30 bg-accent/10 text-accent shadow-inner">
+                <selected.Icon className="size-7" />
               </div>
               <span
                 className={clsx(

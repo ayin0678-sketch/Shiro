@@ -9,6 +9,15 @@ import { Link } from '~/i18n/navigation'
 import { apiClient } from '~/lib/request'
 import { useAggregationSelector } from '~/providers/root/aggregation-data-provider'
 
+import {
+  IconAward,
+  IconBook,
+  IconCheck,
+  IconCode,
+  IconDroplet,
+  IconMail,
+  IconMoon,
+} from './AyinIcons'
 import { GitHubActivityCard } from './GitHubActivityCard'
 import { GlobeWeatherCard } from './GlobeWeatherCard'
 import { NowAndStackCard } from './NowAndStackCard'
@@ -23,10 +32,10 @@ interface CalendarTodo {
 
 const TODO_KEY = 'ayin-blog-calendar-todos'
 const DAILY_HABITS = [
-  { id: 'code', icon: '💻', label: '写点代码' },
-  { id: 'read', icon: '📖', label: '读 10 页书' },
-  { id: 'water', icon: '💧', label: '喝水打卡' },
-  { id: 'sleep', icon: '🌙', label: '不熬夜' },
+  { id: 'code', Icon: IconCode, label: '写点代码' },
+  { id: 'read', Icon: IconBook, label: '读 10 页书' },
+  { id: 'water', Icon: IconDroplet, label: '喝水打卡' },
+  { id: 'sleep', Icon: IconMoon, label: '不熬夜' },
 ] as const
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六']
 const WEEKDAY_NAMES = [
@@ -376,16 +385,16 @@ export const MiniCalendarWidget = () => {
         <div className="flex items-center gap-2 text-[11px] text-zinc-400">
           <Link
             href="/letter"
-            className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
+            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
           >
-            <span>✉️</span>
+            <IconMail className="size-3.5" />
             <span>岁月信箱</span>
           </Link>
           <Link
             href="/achievements"
-            className="inline-flex items-center gap-1 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
+            className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
           >
-            <span>🏅</span>
+            <IconAward className="size-3.5" />
             <span>成就馆</span>
           </Link>
         </div>
@@ -557,13 +566,13 @@ export const MiniCalendarWidget = () => {
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-1.5">
-                      {DAILY_HABITS.map((habit) => {
-                        const checked = doneHabits.includes(habit.id)
+                      {DAILY_HABITS.map(({ id, Icon, label }) => {
+                        const checked = doneHabits.includes(id)
                         return (
                           <button
-                            key={habit.id}
+                            key={id}
                             type="button"
-                            onClick={() => toggleHabit(habit.id)}
+                            onClick={() => toggleHabit(id)}
                             className={clsx(
                               'flex items-center gap-1.5 rounded-xl border px-2.5 py-2 text-left text-[11px] transition',
                               checked
@@ -571,8 +580,12 @@ export const MiniCalendarWidget = () => {
                                 : 'border-zinc-200/75 bg-zinc-50/70 text-zinc-600 hover:border-zinc-300 dark:border-zinc-800 dark:bg-zinc-800/40 dark:text-zinc-300',
                             )}
                           >
-                            <span>{checked ? '✓' : habit.icon}</span>
-                            <span className="truncate">{habit.label}</span>
+                            {checked ? (
+                              <IconCheck className="size-3.5 shrink-0 text-accent" />
+                            ) : (
+                              <Icon className="size-3.5 shrink-0 text-zinc-400 dark:text-zinc-500" />
+                            )}
+                            <span className="truncate">{label}</span>
                           </button>
                         )
                       })}

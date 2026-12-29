@@ -1,14 +1,48 @@
 'use client'
 
-import type { PointerEvent } from 'react'
+import type { ComponentType, PointerEvent, SVGProps } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import {
+  IconCloud,
+  IconCloudFog,
+  IconCloudRain,
+  IconCloudSun,
+  IconMoon,
+  IconSnowflake,
+  IconSun,
+  IconZap,
+} from './AyinIcons'
 import { SpotlightCard } from './SpotlightCard'
+
+type WeatherIconKey =
+  | 'sun'
+  | 'moon'
+  | 'cloud-sun'
+  | 'cloud'
+  | 'fog'
+  | 'rain'
+  | 'snow'
+  | 'storm'
+
+const WEATHER_ICONS: Record<
+  WeatherIconKey,
+  ComponentType<SVGProps<SVGSVGElement>>
+> = {
+  sun: IconSun,
+  moon: IconMoon,
+  'cloud-sun': IconCloudSun,
+  cloud: IconCloud,
+  fog: IconCloudFog,
+  rain: IconCloudRain,
+  snow: IconSnowflake,
+  storm: IconZap,
+}
 
 interface WeatherState {
   temp: number
   label: string
-  icon: string
+  iconKey: WeatherIconKey
 }
 
 interface DaylightInfo {
@@ -18,14 +52,18 @@ interface DaylightInfo {
   progress: number // 0..1 along daylight/night arc
 }
 
-function parseWeatherCode(code: number, isDay: number) {
-  if (code === 0) return { label: '晴朗', icon: isDay ? '☀️' : '🌙' }
-  if (code <= 3) return { label: '多云', icon: isDay ? '⛅' : '☁️' }
-  if (code <= 48) return { label: '轻雾', icon: '🌫️' }
-  if (code <= 67) return { label: '细雨', icon: '🌧️' }
-  if (code <= 77) return { label: '飘雪', icon: '❄️' }
-  if (code <= 82) return { label: '阵雨', icon: '🌦️' }
-  return { label: '雷雨', icon: '⛈️' }
+function parseWeatherCode(
+  code: number,
+  isDay: number,
+): { label: string; iconKey: WeatherIconKey } {
+  if (code === 0) return { label: '晴朗', iconKey: isDay ? 'sun' : 'moon' }
+  if (code <= 3)
+    return { label: '多云', iconKey: isDay ? 'cloud-sun' : 'cloud' }
+  if (code <= 48) return { label: '轻雾', iconKey: 'fog' }
+  if (code <= 67) return { label: '细雨', iconKey: 'rain' }
+  if (code <= 77) return { label: '飘雪', iconKey: 'snow' }
+  if (code <= 82) return { label: '阵雨', iconKey: 'rain' }
+  return { label: '雷雨', iconKey: 'storm' }
 }
 
 function computeBeijingDaylight(): DaylightInfo {
@@ -127,7 +165,7 @@ export const GlobeWeatherCard = () => {
         setWeather({
           temp: Math.round(Number(temperature_2m)),
           label: parsed.label,
-          icon: parsed.icon,
+          iconKey: parsed.iconKey,
         })
       })
       .catch(() => {})
@@ -284,6 +322,8 @@ export const GlobeWeatherCard = () => {
   const arcX = (1 - t) * (1 - t) * 10 + 2 * (1 - t) * t * 100 + t * t * 190
   const arcY = (1 - t) * (1 - t) * 26 + 2 * (1 - t) * t * -4 + t * t * 26
 
+  const WeatherIcon = weather ? WEATHER_ICONS[weather.iconKey] : IconCloudSun
+
   return (
     <SpotlightCard className="h-full p-5">
       <div className="flex items-start justify-between gap-2">
@@ -300,7 +340,7 @@ export const GlobeWeatherCard = () => {
         <div className="rounded-xl border border-zinc-200/80 bg-zinc-50/90 px-2.5 py-1 text-right dark:border-zinc-800 dark:bg-zinc-800/70">
           {weather ? (
             <div className="flex items-center gap-1.5 text-xs font-medium text-zinc-700 tabular-nums dark:text-zinc-200">
-              <span>{weather.icon}</span>
+              <WeatherIcon className="size-3.5 text-accent" />
               <span>{weather.temp}°C</span>
               <span className="text-[10px] font-normal text-zinc-400">
                 {weather.label}
@@ -327,8 +367,12 @@ export const GlobeWeatherCard = () => {
       {/* Daylight Solar / Lunar Arc (astro-bento-portfolio fusion) */}
       <div className="mt-2 border-t border-zinc-100 pt-2.5 dark:border-zinc-800/90">
         <div className="flex items-center justify-between text-[10px] text-zinc-400 dark:text-zinc-500">
-          <span className="inline-flex items-center gap-1 font-medium text-zinc-600 dark:text-zinc-300">
-            <span>{daylight?.isDay ? '☀️' : '🌙'}</span>
+          <span className="inline-flex items-center gap-1.5 font-medium text-zinc-600 dark:text-zinc-300">
+            {daylight?.isDay ? (
+              <IconSun className="size-3 text-amber-500" />
+            ) : (
+              <IconMoon className="size-3 text-accent" />
+            )}
             <span>{daylight?.status || '此刻在线'}</span>
           </span>
           <span className="font-mono tabular-nums">

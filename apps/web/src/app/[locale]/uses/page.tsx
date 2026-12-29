@@ -1,5 +1,10 @@
 'use client'
 
+import {
+  IconCloud,
+  IconHeadphones,
+  IconTerminal,
+} from '~/components/widgets/ayin/AyinIcons'
 import { SpotlightCard } from '~/components/widgets/ayin/SpotlightCard'
 import { Link } from '~/i18n/navigation'
 
@@ -104,8 +109,9 @@ export default function UsesPage() {
       {/* Section 1: Zero-Cost Cloud Stack */}
       <section className="mb-12">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-zinc-800 dark:text-zinc-100">
-            ☁️ 本站零成本云端架构
+          <h2 className="flex items-center gap-2 text-lg font-semibold text-zinc-800 dark:text-zinc-100">
+            <IconCloud className="size-5 text-accent" />
+            <span>本站零成本云端架构</span>
           </h2>
           <span className="text-xs text-zinc-400">全节点部署于新加坡 / 全球边缘</span>
         </div>
@@ -137,8 +143,9 @@ export default function UsesPage() {
 
       {/* Section 2: Dev & Workflow */}
       <section className="mb-12">
-        <h2 className="mb-4 text-lg font-semibold text-zinc-800 dark:text-zinc-100">
-          💻 技术栈与软件
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-800 dark:text-zinc-100">
+          <IconTerminal className="size-5 text-accent" />
+          <span>技术栈与软件</span>
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {DEV_TOOLS.map((item) => (
@@ -159,8 +166,9 @@ export default function UsesPage() {
 
       {/* Section 3: Desk & Vibe */}
       <section className="mb-12">
-        <h2 className="mb-4 text-lg font-semibold text-zinc-800 dark:text-zinc-100">
-          🎧 桌面与创作状态
+        <h2 className="mb-4 flex items-center gap-2 text-lg font-semibold text-zinc-800 dark:text-zinc-100">
+          <IconHeadphones className="size-5 text-accent" />
+          <span>桌面与创作状态</span>
         </h2>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           {DESK_GEAR.map((item) => (

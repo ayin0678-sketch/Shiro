@@ -3,6 +3,7 @@
 import clsx from 'clsx'
 import { useEffect, useMemo, useState } from 'react'
 
+import { IconActivity, IconServer } from './AyinIcons'
 import { SpotlightCard } from './SpotlightCard'
 
 interface ContributionDay {
@@ -58,6 +59,21 @@ export const GitHubActivityCard = () => {
   const [days, setDays] = useState<ContributionDay[]>([])
   const [totalLastYear, setTotalLastYear] = useState<number | null>(null)
   const [hovered, setHovered] = useState<ContributionDay | null>(null)
+  const [apiLatency, setApiLatency] = useState<number | null>(null)
+
+  useEffect(() => {
+    let active = true
+    const start = performance.now()
+    fetch('https://api.ayin123.online/api/v2/ping')
+      .then((res) => {
+        if (!active || !res.ok) return
+        setApiLatency(Math.max(1, Math.round(performance.now() - start)))
+      })
+      .catch(() => {})
+    return () => {
+      active = false
+    }
+  }, [])
 
   useEffect(() => {
     let active = true
@@ -201,6 +217,27 @@ export const GitHubActivityCard = () => {
             </a>
           ))}
         </div>
+      </div>
+
+      {/* Live Cloud Pulse Status Strip (Vercel / Linear minimal telemetry) */}
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-100 pt-3 text-[10.5px] text-zinc-400 dark:border-zinc-800/90 dark:text-zinc-500">
+        <div className="flex flex-wrap items-center gap-3.5">
+          <span className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+            <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+            <IconServer className="size-3" />
+            <span>Mix Space API</span>
+            <span className="font-mono text-[10px] text-accent tabular-nums">
+              {apiLatency !== null ? `${apiLatency}ms` : '在线'}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-zinc-500 dark:text-zinc-400">
+            <IconActivity className="size-3" />
+            <span>Cloudflare R2 图床 · 全天候运行</span>
+          </span>
+        </div>
+        <span className="font-mono text-[10px] tracking-wide uppercase">
+          Zero-Cost Edge Architecture
+        </span>
       </div>
     </SpotlightCard>
   )
