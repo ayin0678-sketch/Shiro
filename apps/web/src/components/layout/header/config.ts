@@ -18,6 +18,7 @@ import {
 import {
   IconArchive,
   IconAward,
+  IconBookmark,
   IconCloudRain,
   IconFeather,
   IconFilm,
@@ -28,6 +29,7 @@ import {
   IconShare,
   IconShuffle,
   IconTimer,
+  IconVolume,
 } from '~/components/widgets/ayin/AyinIcons'
 
 export interface IHeaderMenu {
@@ -144,6 +146,11 @@ export const headerMenuConfig: IHeaderMenu[] = [
         path: '/achievements',
       },
       {
+        title: '灵感书签',
+        icon: h(IconBookmark),
+        path: '/bookmarks',
+      },
+      {
         title: '装备架构',
         icon: h(IconLayers),
         path: '/uses',
@@ -193,6 +200,12 @@ export const headerMenuConfig: IHeaderMenu[] = [
         icon: h(IconShare),
         path: '#action-poster',
         do: () => dispatchEventSafe('ayin:poster-open'),
+      },
+      {
+        title: '触感音效',
+        icon: h(IconVolume),
+        path: '#action-sound',
+        do: () => dispatchEventSafe('ayin:sound-toggle'),
       },
       {
         title: '友链',
