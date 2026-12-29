@@ -44,9 +44,11 @@ const PARTICLES = Array.from({ length: 12 }, (_, index) => ({
 
 const STORAGE_KEY = 'ayin-shiro-wallpaper-index'
 const ENABLED_KEY = 'ayin-shiro-wallpaper-enabled'
+const CUSTOM_WP_KEY = 'ayin-shiro-custom-wallpaper'
 
 export const WallpaperHeroBackground = () => {
   const [activeIndex, setActiveIndex] = useState(0)
+  const [customUrl, setCustomUrl] = useState<string | null>(null)
   const [enabled, setEnabled] = useState(true)
   const timerRef = useRef<number | null>(null)
 
@@ -59,6 +61,10 @@ export const WallpaperHeroBackground = () => {
         saved < DEFAULT_WALLPAPERS.length
       ) {
         setActiveIndex(saved)
+      }
+      const savedCustom = localStorage.getItem(CUSTOM_WP_KEY)
+      if (savedCustom && /^https?:\/\//i.test(savedCustom)) {
+        setCustomUrl(savedCustom)
       }
       const savedEnabled = localStorage.getItem(ENABLED_KEY)
       if (savedEnabled === 'false') setEnabled(false)
@@ -90,10 +96,12 @@ export const WallpaperHeroBackground = () => {
       const wrapped =
         (next + DEFAULT_WALLPAPERS.length) % DEFAULT_WALLPAPERS.length
       setActiveIndex(wrapped)
+      setCustomUrl(null)
       setEnabled(true)
       try {
         localStorage.setItem(STORAGE_KEY, String(wrapped))
         localStorage.setItem(ENABLED_KEY, 'true')
+        localStorage.removeItem(CUSTOM_WP_KEY)
       } catch {}
       resetTimer()
     },
@@ -125,13 +133,25 @@ export const WallpaperHeroBackground = () => {
       const idx = Number((e as CustomEvent).detail)
       if (Number.isInteger(idx)) selectSlide(idx)
     }
+    const onCustom = (e: Event) => {
+      const url = String((e as CustomEvent).detail || '').trim()
+      if (!/^https?:\/\//i.test(url)) return
+      setCustomUrl(url)
+      setEnabled(true)
+      try {
+        localStorage.setItem(CUSTOM_WP_KEY, url)
+        localStorage.setItem(ENABLED_KEY, 'true')
+      } catch {}
+    }
     window.addEventListener('ayin:wallpaper-next', onNext)
     window.addEventListener('ayin:wallpaper-toggle', onToggle)
     window.addEventListener('ayin:wallpaper-set', onSet)
+    window.addEventListener('ayin:wallpaper-custom', onCustom)
     return () => {
       window.removeEventListener('ayin:wallpaper-next', onNext)
       window.removeEventListener('ayin:wallpaper-toggle', onToggle)
       window.removeEventListener('ayin:wallpaper-set', onSet)
+      window.removeEventListener('ayin:wallpaper-custom', onCustom)
     }
   }, [selectSlide, toggleEnabled])
 
@@ -142,31 +162,41 @@ export const WallpaperHeroBackground = () => {
     >
       {enabled && (
         <>
-          {/* Full-bleed crossfade wallpaper slides */}
+          {/* Full-bleed crossfade wallpaper slides (or custom ImgBed URL) */}
           <div className="absolute inset-0">
-            {DEFAULT_WALLPAPERS.map((slide, index) => {
-              const isActive = index === activeIndex
-              return (
-                <div
-                  key={slide.src}
-                  className={clsx(
-                    'absolute inset-0 transition-opacity duration-[1300ms] ease-in-out',
-                    isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0',
-                  )}
-                >
-                  <img
-                    src={slide.src}
-                    alt={slide.title}
-                    loading={index === 0 ? 'eager' : 'lazy'}
-                    decoding="async"
+            {customUrl ? (
+              <div className="absolute inset-0 z-[1] opacity-100 transition-opacity duration-700">
+                <img
+                  src={customUrl}
+                  alt="自定义图床首页壁纸"
+                  className="size-full scale-[1.03] object-cover object-center"
+                />
+              </div>
+            ) : (
+              DEFAULT_WALLPAPERS.map((slide, index) => {
+                const isActive = index === activeIndex
+                return (
+                  <div
+                    key={slide.src}
                     className={clsx(
-                      'size-full object-cover object-center transition-transform duration-[8000ms] ease-out',
-                      isActive ? 'scale-[1.04]' : 'scale-100',
+                      'absolute inset-0 transition-opacity duration-[1300ms] ease-in-out',
+                      isActive ? 'z-[1] opacity-100' : 'z-0 opacity-0',
                     )}
-                  />
-                </div>
-              )
-            })}
+                  >
+                    <img
+                      src={slide.src}
+                      alt={slide.title}
+                      loading={index === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className={clsx(
+                        'size-full object-cover object-center transition-transform duration-[8000ms] ease-out',
+                        isActive ? 'scale-[1.04]' : 'scale-100',
+                      )}
+                    />
+                  </div>
+                )
+              })
+            )}
           </div>
 
           {/* Soft light/dark readability veil */}
