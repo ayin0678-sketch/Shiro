@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v2.8',
+    date: '2026.12.29',
+    title: '今日御神签、快捷键总览、阅读进度环与 4-2-4 呼吸放松',
+    desc: '上线日系赛博「今日御神签」并打通海报生成、按 ? 呼出快捷键速查与 Konami 烟花彩蛋、新增左下角圆形阅读进度回顶环、点击微光涟漪及番茄钟呼吸放松模式。',
+  },
+  {
     version: 'v2.7',
     date: '2026.12.29',
     title: '二次元经典主题大融合（Fuwari / Sakurairo / AnZhiYu / Mizuki）',
@@ -262,7 +268,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v2.7
+            v1.0 → v2.8
           </span>
         </div>
 
