@@ -8,6 +8,7 @@ import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidg
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
 import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
 import { SharePosterWidget } from '~/components/widgets/ayin/SharePosterWidget'
+import { TactileSoundEngine } from '~/components/widgets/ayin/TactileSoundEngine'
 
 import { Content } from '../content/Content'
 import { Footer } from '../footer'
@@ -28,6 +29,7 @@ export const Root: Component = ({ children }) => (
       <FocusPomodoroWidget />
       <AmbientSoundWidget />
       <SharePosterWidget />
+      <TactileSoundEngine />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
       <RootDataAttributeBinder />
