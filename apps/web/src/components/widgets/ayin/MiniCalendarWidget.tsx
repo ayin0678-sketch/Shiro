@@ -9,6 +9,7 @@ import { Link } from '~/i18n/navigation'
 import { apiClient } from '~/lib/request'
 import { useAggregationSelector } from '~/providers/root/aggregation-data-provider'
 
+import { AcgFocusStrip } from './AcgFocusStrip'
 import {
   IconAward,
   IconBook,
@@ -134,6 +135,27 @@ export const MiniCalendarWidget = () => {
   const [editingId, setEditingId] = useState<string>('')
   const [todoInput, setTodoInput] = useState('')
   const [doneHabits, setDoneHabits] = useState<string[]>([])
+  const [hitokoto, setHitokoto] = useState<{ text: string; from?: string } | null>(
+    null,
+  )
+
+  const fetchHitokoto = () => {
+    fetch('https://v1.hitokoto.cn/?c=a&c=b&c=c&encode=json')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.hitokoto) {
+          setHitokoto({
+            text: String(data.hitokoto),
+            from: data.from ? String(data.from) : undefined,
+          })
+        }
+      })
+      .catch(() => {})
+  }
+
+  useEffect(() => {
+    fetchHitokoto()
+  }, [])
 
   useEffect(() => {
     try {
@@ -449,12 +471,20 @@ export const MiniCalendarWidget = () => {
 
             <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-3.5 dark:border-zinc-800/90">
               <p className="text-xs leading-relaxed text-zinc-600 dark:text-zinc-300">
-                “{QUOTES[quoteIdx]}”
+                “{hitokoto ? hitokoto.text : QUOTES[quoteIdx]}”
+                {hitokoto?.from && (
+                  <span className="ml-1.5 text-[10.5px] text-zinc-400">
+                    ——《{hitokoto.from}》
+                  </span>
+                )}
               </p>
               <button
                 type="button"
-                onClick={() => setQuoteIdx((i) => (i + 1) % QUOTES.length)}
-                title="换一句"
+                onClick={() => {
+                  setQuoteIdx((i) => (i + 1) % QUOTES.length)
+                  fetchHitokoto()
+                }}
+                title="换一句二次元一言"
                 aria-label="换一句语录"
                 className="flex size-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 dark:hover:bg-zinc-800 dark:hover:text-zinc-200"
               >
@@ -911,6 +941,9 @@ export const MiniCalendarWidget = () => {
 
       {/* ROW 3 — Full-Width GitHub Activity Heatmap & Live Repo Showcase */}
       <GitHubActivityCard />
+
+      {/* ROW 4 — Sakurairo / ShokaX Inspired ACG Exhibition Showcase Strip */}
+      <AcgFocusStrip />
     </section>
   )
 }
