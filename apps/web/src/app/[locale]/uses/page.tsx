@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v2.9',
+    date: '2026.12.29',
+    title: '极简摸鱼游戏厅 /arcade、桌面悬浮歌词条与侧边灵感草稿纸',
+    desc: '上线 /arcade（2048 合成 & 星光贪吃蛇）、给多音源音乐胶囊增加网易云同款底部悬浮桌面歌词开关、新增按 N 呼出的侧边 Markdown 灵感草稿纸。',
+  },
+  {
     version: 'v2.8',
     date: '2026.12.29',
     title: '今日御神签、快捷键总览、阅读进度环与 4-2-4 呼吸放松',
@@ -268,7 +274,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v2.8
+            v1.0 → v2.9
           </span>
         </div>
 
