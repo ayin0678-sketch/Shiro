@@ -305,3 +305,110 @@ article.prose hr,
   );
   margin: 2.2rem 0;
 }
+
+/* Live 4-Bar Audio Visualizer (Music Player Capsule) */
+.ayin-eq-bar {
+  width: 2.5px;
+  border-radius: 9999px;
+  background: currentColor;
+  transform-origin: bottom;
+  animation: ayin-eq-bounce 0.9s ease-in-out infinite alternate;
+}
+
+.ayin-eq-bar-1 {
+  height: 7px;
+  animation-duration: 0.72s;
+}
+.ayin-eq-bar-2 {
+  height: 12px;
+  animation-duration: 0.56s;
+  animation-delay: -0.2s;
+}
+.ayin-eq-bar-3 {
+  height: 9px;
+  animation-duration: 0.84s;
+  animation-delay: -0.42s;
+}
+.ayin-eq-bar-4 {
+  height: 6px;
+  animation-duration: 0.64s;
+  animation-delay: -0.12s;
+}
+
+@keyframes ayin-eq-bounce {
+  0% {
+    transform: scaleY(0.32);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* Smooth Editorial Entrance */
+.ayin-fade-up {
+  animation: ayin-fade-up-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ayin-fade-up-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Multi-Style Atmosphere Engine (Ctrl+J Style Switcher) */
+/* 1) Warm Editorial Paper Mode (spring_blogs life fusion) */
+html[data-ayin-style='paper'] body {
+  background-color: #faf7f2;
+  background-image: radial-gradient(
+    rgba(120, 100, 72, 0.055) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+html[data-ayin-style='paper'][data-theme='dark'] body,
+html[data-ayin-style='paper'].dark body {
+  background-color: #161513;
+  background-image: radial-gradient(
+    rgba(240, 224, 198, 0.045) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+}
+
+html[data-ayin-style='paper'] .ayin-bento-card {
+  border-color: rgba(168, 146, 118, 0.28);
+  background-color: rgba(255, 252, 246, 0.88);
+}
+
+html[data-ayin-style='paper'][data-theme='dark'] .ayin-bento-card,
+html[data-ayin-style='paper'].dark .ayin-bento-card {
+  border-color: rgba(168, 146, 118, 0.18);
+  background-color: rgba(28, 26, 23, 0.86);
+}
+
+/* 2) Swiss International Grid Mode (spring_blogs swiss fusion) */
+html[data-ayin-style='swiss'] .ayin-bento-card {
+  border-radius: 0.625rem !important;
+  border-color: rgba(24, 24, 27, 0.18);
+  box-shadow: none !important;
+}
+
+html[data-ayin-style='swiss'][data-theme='dark'] .ayin-bento-card,
+html[data-ayin-style='swiss'].dark .ayin-bento-card {
+  border-color: rgba(244, 244, 245, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayin-eq-bar,
+  .ayin-fade-up {
+    animation: none !important;
+  }
+}
