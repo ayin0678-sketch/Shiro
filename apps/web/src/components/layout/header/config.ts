@@ -19,6 +19,7 @@ import {
   IconArchive,
   IconAward,
   IconBookmark,
+  IconClock,
   IconCloudRain,
   IconFeather,
   IconFilm,
@@ -121,6 +122,11 @@ export const headerMenuConfig: IHeaderMenu[] = [
     path: '/gallery',
     subMenu: [
       {
+        title: '此时此刻',
+        icon: h(IconClock),
+        path: '/now',
+      },
+      {
         title: '光影画廊',
         icon: h(IconImage),
         path: '/gallery',
@@ -184,10 +190,10 @@ export const headerMenuConfig: IHeaderMenu[] = [
         do: () => dispatchEventSafe('ayin:ambient-toggle'),
       },
       {
-        title: '切换风格',
+        title: '外观工坊',
         icon: h(IconPalette),
-        path: '#action-style',
-        do: () => dispatchEventSafe('ayin:style-cycle'),
+        path: '#action-studio',
+        do: () => dispatchEventSafe('ayin:studio-toggle'),
       },
       {
         title: '随机漫游',
