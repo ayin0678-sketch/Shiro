@@ -33,6 +33,8 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['Ctrl', 'K'], label: '全站文章与手记搜索' },
   { keys: ['~'], label: '呼出交互式终端 CLI' },
   { keys: ['O'], label: '抽一支今日御神签' },
+  { keys: ['N'], label: '滑出灵感草稿纸' },
+  { keys: ['F'], label: '进入全屏翻页时钟屏保' },
   { keys: ['G', 'T'], label: '平滑回到页面顶部' },
   { keys: ['?'], label: '查看本快捷键总览' },
   { keys: ['Shift', '右键'], label: '调用浏览器原生菜单' },

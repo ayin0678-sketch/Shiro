@@ -149,7 +149,7 @@ export const TerminalOverlayWidget = () => {
           { kind: 'out', text: '  accent <color>       切换主题色 (miku | sakura | violet | amber | emerald)' },
           { kind: 'out', text: '  music [play|next]    控制左下角多音源播放器' },
           { kind: 'out', text: '  pet [run|sleep|follow] 控制猫耳桌宠姿态' },
-          { kind: 'out', text: '  zen | poster | sound 禅模式 / 分享海报 / 触感微音效' },
+          { kind: 'out', text: '  zen | standby | poster 禅模式 / 翻页时钟屏保 / 分享海报' },
           { kind: 'out', text: '  clear | exit         清屏 / 关闭终端' },
         )
         break
@@ -255,6 +255,12 @@ export const TerminalOverlayWidget = () => {
           out.push({ kind: 'err', text: '用法：pet run | pet sleep | pet follow' })
         }
         break
+
+      case 'standby':
+      case 'clock':
+        window.dispatchEvent(new CustomEvent('ayin:standby-toggle'))
+        setOpen(false)
+        return
 
       case 'zen':
         window.dispatchEvent(new CustomEvent('ayin:zen-toggle'))

@@ -1,9 +1,17 @@
 'use client'
 
 import clsx from 'clsx'
-import { useEffect, useState } from 'react'
+import { useTheme } from 'next-themes'
+import type { ChangeEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
-import { IconCheck, IconEyeOff, IconPalette, IconSparkles } from './AyinIcons'
+import {
+  IconCheck,
+  IconDownload,
+  IconEyeOff,
+  IconPalette,
+  IconSparkles,
+} from './AyinIcons'
 
 type SiteStyle = 'shiro' | 'paper' | 'ink' | 'sakura' | 'starlight' | 'swiss'
 type AccentId = 'miku' | 'sakura' | 'violet' | 'amber' | 'emerald' | 'custom'
@@ -27,8 +35,10 @@ const STYLES: { id: SiteStyle; label: string; hint: string }[] = [
 
 const ACCENT_KEY = 'ayin-accent-palette-v1'
 const HUE_KEY = 'ayin-accent-hue-v1'
+const AUTO_DUSK_KEY = 'ayin-auto-dusk-v1'
 
 export const ThemeStudioWidget = () => {
+  const { setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [accent, setAccent] = useState<AccentId>('miku')
   const [hue, setHue] = useState<number>(205)
@@ -36,6 +46,8 @@ export const ThemeStudioWidget = () => {
   const [font, setFont] = useState<'sans' | 'serif'>('sans')
   const [fontSize, setFontSize] = useState<'md' | 'lg' | 'xl'>('md')
   const [zen, setZen] = useState(false)
+  const [autoDusk, setAutoDusk] = useState(false)
+  const importInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
     try {
@@ -64,8 +76,13 @@ export const ThemeStudioWidget = () => {
       if (f === 'serif' || f === 'sans') setFont(f)
       const sz = localStorage.getItem('ayin-reader-fontsize')
       if (sz === 'md' || sz === 'lg' || sz === 'xl') setFontSize(sz)
+      if (localStorage.getItem(AUTO_DUSK_KEY) === 'true') {
+        setAutoDusk(true)
+        const h = new Date().getHours()
+        setTheme(h >= 6 && h < 19 ? 'light' : 'dark')
+      }
     } catch {}
-  }, [])
+  }, [setTheme])
 
   useEffect(() => {
     const onOpenStudio = () => setOpen((v) => !v)
@@ -181,6 +198,81 @@ export const ThemeStudioWidget = () => {
     } else {
       document.documentElement.removeAttribute('data-ayin-zen')
     }
+  }
+
+  const toggleAutoDusk = () => {
+    const next = !autoDusk
+    setAutoDusk(next)
+    try {
+      localStorage.setItem(AUTO_DUSK_KEY, String(next))
+    } catch {}
+    if (next) {
+      const h = new Date().getHours()
+      setTheme(h >= 6 && h < 19 ? 'light' : 'dark')
+    }
+    window.dispatchEvent(
+      new CustomEvent('ayin:toast', {
+        detail: next ? '昼夜自动明暗已开启' : '昼夜自动明暗已关闭',
+      }),
+    )
+  }
+
+  const exportAllLocalData = () => {
+    try {
+      const snapshot: Record<string, string> = {}
+      for (let i = 0; i < localStorage.length; i += 1) {
+        const key = localStorage.key(i)
+        if (key && key.startsWith('ayin-')) {
+          const val = localStorage.getItem(key)
+          if (val !== null) snapshot[key] = val
+        }
+      }
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], {
+        type: 'application/json;charset=utf-8',
+      })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `ayin-garden-backup-${new Date().toISOString().slice(0, 10)}.json`
+      link.click()
+      URL.revokeObjectURL(url)
+      window.dispatchEvent(
+        new CustomEvent('ayin:toast', {
+          detail: `已备份 ${Object.keys(snapshot).length} 项全站个人数据`,
+        }),
+      )
+    } catch {}
+  }
+
+  const handleImportBackup = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'))
+        if (parsed && typeof parsed === 'object') {
+          let count = 0
+          for (const [k, v] of Object.entries(parsed)) {
+            if (k.startsWith('ayin-') && typeof v === 'string') {
+              localStorage.setItem(k, v)
+              count += 1
+            }
+          }
+          window.dispatchEvent(
+            new CustomEvent('ayin:toast', {
+              detail: `已恢复 ${count} 项数据，刷新后生效`,
+            }),
+          )
+        }
+      } catch {
+        window.dispatchEvent(
+          new CustomEvent('ayin:toast', { detail: '备份文件格式无效' }),
+        )
+      }
+    }
+    reader.readAsText(file)
+    e.target.value = ''
   }
 
   return (
@@ -347,7 +439,19 @@ export const ThemeStudioWidget = () => {
             </div>
           </div>
 
-          {/* 4. Zen Reading Mode */}
+          {/* 4. Auto Dusk + Zen Reading Mode */}
+          <div className="mb-3 flex items-center justify-between rounded-xl border border-zinc-200/80 px-3 py-2 text-[11px] dark:border-zinc-800">
+            <span className="text-zinc-600 dark:text-zinc-300">
+              昼夜自动明暗 (06:00 / 19:00)
+            </span>
+            <input
+              type="checkbox"
+              checked={autoDusk}
+              onChange={toggleAutoDusk}
+              className="size-3.5 cursor-pointer accent-accent"
+            />
+          </div>
+
           <button
             type="button"
             onClick={toggleZen}
@@ -356,6 +460,37 @@ export const ThemeStudioWidget = () => {
             <IconSparkles className="size-3.5" />
             <span>{zen ? '退出专注禅模式' : '开启无干扰禅阅读模式'}</span>
           </button>
+
+          {/* 5. Cross-Device Personal Data Backup & Restore (.json) */}
+          <div className="mt-3.5 border-t border-zinc-100 pt-3 dark:border-zinc-800">
+            <div className="mb-2 text-[10.5px] text-zinc-400">
+              全站本地数据备份与跨设备恢复
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              <button
+                type="button"
+                onClick={exportAllLocalData}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-200/80 py-1.5 text-[11px] text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-700 dark:text-zinc-300"
+              >
+                <IconDownload className="size-3" />
+                <span>导出备份</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                className="inline-flex items-center justify-center gap-1 rounded-lg border border-zinc-200/80 py-1.5 text-[11px] text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-700 dark:text-zinc-300"
+              >
+                <span>导入恢复</span>
+              </button>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportBackup}
+                className="hidden"
+              />
+            </div>
+          </div>
         </div>
       )}
     </>
