@@ -446,6 +446,35 @@ export const CommandPaletteWidget = () => {
         run: () => window.dispatchEvent(new CustomEvent('ayin:ambient-toggle')),
       },
       {
+        id: 'omikuji-draw',
+        group: '音乐与桌宠',
+        title: '今日御神签 · 赛博抽签 (O)',
+        subtitle: '抽取今日专属二次元签诗与宜忌，支持生成运势海报',
+        keywords: 'omikuji fortune luck draw 御神签 运势 抽签 签筒',
+        icon: <IconSparkles className="size-4" />,
+        run: () => window.dispatchEvent(new CustomEvent('ayin:omikuji-open')),
+      },
+      {
+        id: 'shortcuts-help',
+        group: '页面导航',
+        title: '全站快捷键总览 (?)',
+        subtitle: '查看 Ctrl+J / ~ / O / G+T / Konami 隐藏彩蛋速查表',
+        keywords: 'shortcuts keys help hotkeys 快捷键 帮助 彩蛋',
+        icon: <IconSparkles className="size-4" />,
+        run: () =>
+          window.dispatchEvent(new CustomEvent('ayin:shortcuts-open')),
+      },
+      {
+        id: 'click-sparkle',
+        group: '视觉与主题',
+        title: '交互微光：开关「点击主题色星光涟漪」',
+        subtitle: '点击页面时绽放极轻量的当前主题色微光粒子',
+        keywords: 'sparkle click ripple particle 微光 点击 特效 粒子',
+        icon: <IconSparkles className="size-4" />,
+        run: () =>
+          window.dispatchEvent(new CustomEvent('ayin:sparkle-toggle')),
+      },
+      {
         id: 'open-terminal',
         group: '音乐与桌宠',
         title: '极客彩蛋：打开「交互式终端 CLI」(~)',

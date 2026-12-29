@@ -2,14 +2,17 @@ import { ClientOnly } from '~/components/common/ClientOnly'
 import { FABContainer } from '~/components/ui/fab'
 import { AmbientSoundWidget } from '~/components/widgets/ayin/AmbientSoundWidget'
 import { AntfuPlumBackground } from '~/components/widgets/ayin/AntfuPlumBackground'
+import { BackToTopRing } from '~/components/widgets/ayin/BackToTopRing'
 import { CommandPaletteWidget } from '~/components/widgets/ayin/CommandPaletteWidget'
 import { CustomContextMenuWidget } from '~/components/widgets/ayin/CustomContextMenuWidget'
 import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlayer'
 import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidget'
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
+import { OmikujiFortuneModal } from '~/components/widgets/ayin/OmikujiFortuneModal'
 import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
 import { SelectionQuoteWidget } from '~/components/widgets/ayin/SelectionQuoteWidget'
 import { SharePosterWidget } from '~/components/widgets/ayin/SharePosterWidget'
+import { ShortcutsAndDelightsWidget } from '~/components/widgets/ayin/ShortcutsAndDelightsWidget'
 import { TactileSoundEngine } from '~/components/widgets/ayin/TactileSoundEngine'
 import { TerminalOverlayWidget } from '~/components/widgets/ayin/TerminalOverlayWidget'
 import { ThemeStudioWidget } from '~/components/widgets/ayin/ThemeStudioWidget'
@@ -37,6 +40,9 @@ export const Root: Component = ({ children }) => (
       <TerminalOverlayWidget />
       <SelectionQuoteWidget />
       <CustomContextMenuWidget />
+      <OmikujiFortuneModal />
+      <ShortcutsAndDelightsWidget />
+      <BackToTopRing />
       <TactileSoundEngine />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
