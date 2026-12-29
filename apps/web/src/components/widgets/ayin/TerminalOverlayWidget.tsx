@@ -24,6 +24,7 @@ const ROUTES: Record<string, string> = {
   letter: '/letter',
   guestbook: '/guestbook',
   footprints: '/footprints',
+  arcade: '/arcade',
   bookmarks: '/bookmarks',
   achievements: '/achievements',
   uses: '/uses',
@@ -175,7 +176,7 @@ export const TerminalOverlayWidget = () => {
       case 'ls':
         out.push({
           kind: 'out',
-          text: 'home/  posts/  notes/  now/  gallery/  shelf/  letter/  guestbook/  footprints/  bookmarks/  achievements/  uses/  timeline/  friends/',
+          text: 'home/  posts/  notes/  now/  gallery/  shelf/  letter/  guestbook/  footprints/  arcade/  bookmarks/  achievements/  uses/  timeline/  friends/',
         })
         break
 

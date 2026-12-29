@@ -230,6 +230,7 @@ export const FloatingMusicPlayer = () => {
   // Lyrics state
   const [lyrics, setLyrics] = useState<LyricLine[]>([])
   const [showLyrics, setShowLyrics] = useState(true)
+  const [desktopLyrics, setDesktopLyrics] = useState(false)
 
   // Import panel state
   const [importMode, setImportMode] = useState<'none' | 'playlist' | 'url'>(
@@ -932,6 +933,20 @@ export const FloatingMusicPlayer = () => {
             </button>
             <button
               type="button"
+              onClick={() => setDesktopLyrics((v) => !v)}
+              title={desktopLyrics ? '关闭底部桌面悬浮歌词' : '开启底部桌面悬浮歌词'}
+              aria-label="切换桌面悬浮歌词"
+              className={clsx(
+                'flex size-6 items-center justify-center rounded-full text-[10.5px] font-medium transition',
+                desktopLyrics
+                  ? 'bg-accent/15 text-accent'
+                  : 'text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600 dark:hover:bg-zinc-800',
+              )}
+            >
+              词
+            </button>
+            <button
+              type="button"
               onClick={() => {
                 setDrawerOpen(false)
                 setCollapsed(true)
@@ -943,6 +958,16 @@ export const FloatingMusicPlayer = () => {
               −
             </button>
           </div>
+        </div>
+      )}
+      {/* NetEase-style Centered Floating Desktop Lyric Bar */}
+      {desktopLyrics && isPlaying && currentLyricLine && (
+        <div
+          aria-live="polite"
+          className="pointer-events-none fixed bottom-5 left-1/2 z-30 hidden max-w-[min(560px,52vw)] -translate-x-1/2 items-center gap-2 rounded-full border border-zinc-200/75 bg-white/82 px-4 py-1.5 text-xs font-medium text-zinc-700 shadow-lg backdrop-blur-md md:inline-flex dark:border-zinc-700/75 dark:bg-zinc-900/84 dark:text-zinc-100"
+        >
+          <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" />
+          <span className="truncate">{currentLyricLine}</span>
         </div>
       )}
     </div>
