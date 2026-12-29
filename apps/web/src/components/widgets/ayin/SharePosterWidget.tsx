@@ -119,8 +119,17 @@ export const SharePosterWidget = () => {
   }
 
   useEffect(() => {
-    const onOpen = () => {
+    const onOpen = (e: Event) => {
       captureCurrentPage()
+      const detail = (e as CustomEvent)?.detail as
+        | { quote?: string; title?: string }
+        | undefined
+      if (detail?.quote) {
+        setPageExcerpt(detail.quote.slice(0, 160))
+      }
+      if (detail?.title) {
+        setPageTitle(detail.title)
+      }
       setPosterOpen(true)
     }
     window.addEventListener('ayin:poster-open', onOpen)
