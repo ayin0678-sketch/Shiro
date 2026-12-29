@@ -5,42 +5,56 @@ import { useEffect, useState } from 'react'
 
 import { IconCheck, IconEyeOff, IconPalette, IconSparkles } from './AyinIcons'
 
-type SiteStyle = 'shiro' | 'paper' | 'ink' | 'swiss'
-type AccentId = 'miku' | 'sakura' | 'violet' | 'amber' | 'emerald'
+type SiteStyle = 'shiro' | 'paper' | 'ink' | 'sakura' | 'starlight' | 'swiss'
+type AccentId = 'miku' | 'sakura' | 'violet' | 'amber' | 'emerald' | 'custom'
 
-const ACCENTS: { id: AccentId; label: string; hex: string }[] = [
-  { id: 'miku', label: '初音青', hex: '#33a6b8' },
-  { id: 'sakura', label: '樱花粉', hex: '#ec4899' },
-  { id: 'violet', label: '暮光紫', hex: '#8b5cf6' },
-  { id: 'amber', label: '落日琥珀', hex: '#d97706' },
-  { id: 'emerald', label: '森系翡翠', hex: '#10b981' },
+const ACCENTS: { id: Exclude<AccentId, 'custom'>; label: string; hex: string; hue: number }[] = [
+  { id: 'miku', label: '初音青', hex: '#33a6b8', hue: 205 },
+  { id: 'sakura', label: '樱花粉', hex: '#ec4899', hue: 350 },
+  { id: 'violet', label: '暮光紫', hex: '#8b5cf6', hue: 285 },
+  { id: 'amber', label: '落日琥珀', hex: '#d97706', hue: 55 },
+  { id: 'emerald', label: '森系翡翠', hex: '#10b981', hue: 162 },
 ]
 
 const STYLES: { id: SiteStyle; label: string; hint: string }[] = [
   { id: 'shiro', label: 'Shiro 清透', hint: '默认雪白通透' },
   { id: 'paper', label: '暖纸手账', hint: '温润米白纸纹' },
-  { id: 'ink', label: '水墨枝桠', hint: '动态单色枝影' },
+  { id: 'ink', label: '水墨枝桠', hint: 'Antfu 动态枝影' },
+  { id: 'sakura', label: '樱花浮梦', hint: 'Sakurairo 柔粉氛围' },
+  { id: 'starlight', label: '星夜幻境', hint: 'Mizuki 暮光靛蓝' },
   { id: 'swiss', label: '瑞士极简', hint: '锐利几何杂志' },
 ]
 
 const ACCENT_KEY = 'ayin-accent-palette-v1'
+const HUE_KEY = 'ayin-accent-hue-v1'
 
 export const ThemeStudioWidget = () => {
   const [open, setOpen] = useState(false)
   const [accent, setAccent] = useState<AccentId>('miku')
+  const [hue, setHue] = useState<number>(205)
   const [siteStyle, setSiteStyle] = useState<SiteStyle>('shiro')
   const [font, setFont] = useState<'sans' | 'serif'>('sans')
   const [fontSize, setFontSize] = useState<'md' | 'lg' | 'xl'>('md')
   const [zen, setZen] = useState(false)
 
-  // Hydrate saved preferences cleanly on client
   useEffect(() => {
     try {
       const savedAccent = localStorage.getItem(ACCENT_KEY) as AccentId | null
-      const found = ACCENTS.find((a) => a.id === savedAccent)
-      if (found) {
-        setAccent(found.id)
-        document.documentElement.style.setProperty('--color-accent', found.hex)
+      const savedHue = Number(localStorage.getItem(HUE_KEY))
+      if (savedAccent === 'custom' && Number.isFinite(savedHue)) {
+        setAccent('custom')
+        setHue(savedHue)
+        document.documentElement.style.setProperty(
+          '--color-accent',
+          `oklch(0.65 0.15 ${savedHue})`,
+        )
+      } else {
+        const found = ACCENTS.find((a) => a.id === savedAccent)
+        if (found) {
+          setAccent(found.id)
+          setHue(found.hue)
+          document.documentElement.style.setProperty('--color-accent', found.hex)
+        }
       }
       const st = localStorage.getItem('ayin-site-style') as SiteStyle | null
       if (st && STYLES.some((s) => s.id === st)) {
@@ -53,7 +67,6 @@ export const ThemeStudioWidget = () => {
     } catch {}
   }, [])
 
-  // Listen to open studio & Zen toggle events
   useEffect(() => {
     const onOpenStudio = () => setOpen((v) => !v)
     const onZenToggle = () => {
@@ -80,7 +93,6 @@ export const ThemeStudioWidget = () => {
     }
   }, [zen])
 
-  // Subtle Browser Tab-Title Visibility Easter Egg
   useEffect(() => {
     let savedTitle = document.title
     let restoreTimer: number | null = null
@@ -106,13 +118,28 @@ export const ThemeStudioWidget = () => {
 
   const applyAccent = (item: (typeof ACCENTS)[number]) => {
     setAccent(item.id)
+    setHue(item.hue)
     document.documentElement.style.setProperty('--color-accent', item.hex)
     try {
       localStorage.setItem(ACCENT_KEY, item.id)
+      localStorage.setItem(HUE_KEY, String(item.hue))
     } catch {}
     window.dispatchEvent(
       new CustomEvent('ayin:toast', { detail: `主题色已切换 · ${item.label}` }),
     )
+  }
+
+  const applyCustomHue = (nextHue: number) => {
+    setHue(nextHue)
+    setAccent('custom')
+    document.documentElement.style.setProperty(
+      '--color-accent',
+      `oklch(0.65 0.15 ${nextHue})`,
+    )
+    try {
+      localStorage.setItem(ACCENT_KEY, 'custom')
+      localStorage.setItem(HUE_KEY, String(nextHue))
+    } catch {}
   }
 
   const applyStyle = (id: SiteStyle) => {
@@ -158,7 +185,6 @@ export const ThemeStudioWidget = () => {
 
   return (
     <>
-      {/* Minimal Exit Pill when Zen Reading Mode is active */}
       {zen && (
         <button
           type="button"
@@ -170,10 +196,9 @@ export const ThemeStudioWidget = () => {
         </button>
       )}
 
-      {/* Floating Appearance & Reading Studio Panel */}
       {open && (
         <div
-          className="fixed top-20 right-4 z-[65] w-[296px] rounded-2xl border border-zinc-200/85 bg-white/94 p-4 shadow-2xl backdrop-blur-xl select-none dark:border-zinc-700/85 dark:bg-zinc-900/94"
+          className="fixed top-20 right-4 z-[65] max-h-[82vh] w-[304px] overflow-y-auto rounded-2xl border border-zinc-200/85 bg-white/94 p-4 shadow-2xl backdrop-blur-xl select-none dark:border-zinc-700/85 dark:bg-zinc-900/94"
           role="region"
           aria-label="外观与阅读工坊"
         >
@@ -192,12 +217,14 @@ export const ThemeStudioWidget = () => {
             </button>
           </div>
 
-          {/* 1. Accent Swatches */}
+          {/* 1. Accent Swatches + Fuwari 360° OKLCH Hue Slider */}
           <div className="mb-4">
             <div className="mb-2 flex items-center justify-between text-[11px] text-zinc-400">
-              <span>全站主题强调色</span>
-              <span className="font-mono text-[10px] text-accent">
-                {ACCENTS.find((a) => a.id === accent)?.label}
+              <span>全站主题色 · 色相环</span>
+              <span className="font-mono text-[10px] text-accent tabular-nums">
+                {accent === 'custom'
+                  ? `HUE ${hue}°`
+                  : ACCENTS.find((a) => a.id === accent)?.label}
               </span>
             </div>
             <div className="flex items-center justify-between gap-2">
@@ -211,22 +238,36 @@ export const ThemeStudioWidget = () => {
                     title={item.label}
                     aria-label={item.label}
                     className={clsx(
-                      'flex size-9 items-center justify-center rounded-full text-white transition-transform hover:scale-105',
+                      'flex size-8 items-center justify-center rounded-full text-white transition-transform hover:scale-105',
                       active &&
                         'ring-2 ring-zinc-400/70 ring-offset-2 dark:ring-offset-zinc-900',
                     )}
                     style={{ backgroundColor: item.hex }}
                   >
-                    {active && <IconCheck className="size-4" />}
+                    {active && <IconCheck className="size-3.5" />}
                   </button>
                 )
               })}
             </div>
+
+            <div className="mt-3">
+              <input
+                type="range"
+                min={0}
+                max={360}
+                value={hue}
+                onChange={(e) => applyCustomHue(Number(e.target.value))}
+                aria-label="Fuwari 360度主题色相环"
+                className="ayin-hue-slider w-full cursor-pointer"
+              />
+            </div>
           </div>
 
-          {/* 2. Site Atmosphere Style */}
+          {/* 2. 6 Site Atmosphere Styles */}
           <div className="mb-4">
-            <div className="mb-2 text-[11px] text-zinc-400">全站气质风格</div>
+            <div className="mb-2 text-[11px] text-zinc-400">
+              全站气质风格（含二次元氛围）
+            </div>
             <div className="grid grid-cols-2 gap-1.5">
               {STYLES.map((st) => {
                 const active = siteStyle === st.id

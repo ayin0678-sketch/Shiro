@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v2.7',
+    date: '2026.12.29',
+    title: '二次元经典主题大融合（Fuwari / Sakurairo / AnZhiYu / Mizuki）',
+    desc: '引入 Fuwari 360° OKLCH 自由色相环、樱花浮梦与星夜幻境氛围、AnZhiYu 极简毛玻璃自定义右键菜单、首页聚焦三联二次元橱窗及实时 Hitokoto 动漫一言。',
+  },
+  {
     version: 'v2.6',
     date: '2026.12.29',
     title: '交互式终端 CLI、山海足迹地图、划词金句与 3D 镭射名片',
@@ -256,7 +262,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v2.6
+            v1.0 → v2.7
           </span>
         </div>
 

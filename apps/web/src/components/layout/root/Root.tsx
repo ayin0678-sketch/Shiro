@@ -3,6 +3,7 @@ import { FABContainer } from '~/components/ui/fab'
 import { AmbientSoundWidget } from '~/components/widgets/ayin/AmbientSoundWidget'
 import { AntfuPlumBackground } from '~/components/widgets/ayin/AntfuPlumBackground'
 import { CommandPaletteWidget } from '~/components/widgets/ayin/CommandPaletteWidget'
+import { CustomContextMenuWidget } from '~/components/widgets/ayin/CustomContextMenuWidget'
 import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlayer'
 import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidget'
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
@@ -35,6 +36,7 @@ export const Root: Component = ({ children }) => (
       <ThemeStudioWidget />
       <TerminalOverlayWidget />
       <SelectionQuoteWidget />
+      <CustomContextMenuWidget />
       <TactileSoundEngine />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
