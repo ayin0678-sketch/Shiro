@@ -120,6 +120,7 @@ export const CommandPaletteWidget = () => {
       const routes = [
         '/posts',
         '/notes',
+        '/now',
         '/gallery',
         '/shelf',
         '/letter',
@@ -179,6 +180,15 @@ export const CommandPaletteWidget = () => {
         keywords: 'notes diary 手记 日记',
         icon: <IconSparkles className="size-4" />,
         run: () => router.push('/notes'),
+      },
+      {
+        id: 'nav-now',
+        group: '页面导航',
+        title: '此时此刻（/now）',
+        subtitle: '最近在做、正在读、追番与近期小目标清单',
+        keywords: 'now status current focus 此时此刻 近况 状态',
+        icon: <IconClock className="size-4" />,
+        run: () => router.push('/now'),
       },
       {
         id: 'nav-gallery',
@@ -321,6 +331,24 @@ export const CommandPaletteWidget = () => {
             <IconMoon className="size-4" />
           ),
         run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+      },
+      {
+        id: 'theme-studio',
+        group: '视觉与主题',
+        title: '打开「外观与阅读工坊」',
+        subtitle: '5 款主题强调色 · 4 套风格 · 字号字体 · 禅阅读模式',
+        keywords: 'studio accent color theme customizer 外观 工坊 主题色 配色 禅模式',
+        icon: <IconPalette className="size-4" />,
+        run: () => window.dispatchEvent(new CustomEvent('ayin:studio-toggle')),
+      },
+      {
+        id: 'zen-reading',
+        group: '视觉与主题',
+        title: '专注阅读：开启 / 退出「禅模式 (Zen)」',
+        subtitle: '隐藏导航栏与悬浮装饰，享受纯粹沉浸阅读',
+        keywords: 'zen focus reading minimal 禅 专注 沉浸 隐藏',
+        icon: <IconEyeOff className="size-4" />,
+        run: () => window.dispatchEvent(new CustomEvent('ayin:zen-toggle')),
       },
       {
         id: 'site-style',
