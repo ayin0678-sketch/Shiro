@@ -1,6 +1,6 @@
 'use client'
 
-import { useLocale, useTranslations } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import * as React from 'react'
 import { memo } from 'react'
 
@@ -23,10 +23,10 @@ export const MenuPopover: Component<{
       headless
       popoverWrapperClassNames="z-[19] relative"
       popoverClassNames={clsxm([
-        'select-none rounded-xl bg-white/75 outline-hidden dark:bg-neutral-900/75',
-        'border border-zinc-900/5 shadow-lg shadow-zinc-800/5 backdrop-blur-md',
-        'dark:border-zinc-100/10 dark:from-zinc-900/70 dark:to-zinc-800/90',
-        'relative flex min-w-[152px] flex-col overflow-hidden',
+        'select-none rounded-xl bg-white/80 py-1 outline-hidden dark:bg-neutral-900/80',
+        'border border-zinc-900/8 shadow-lg shadow-zinc-800/8 backdrop-blur-xl',
+        'dark:border-zinc-100/10',
+        'relative flex min-w-[154px] flex-col overflow-hidden',
         'focus-visible:ring-0!',
       ])}
       triggerElement={<>{children}</>}
@@ -39,57 +39,75 @@ export const MenuPopover: Component<{
 MenuPopover.displayName = 'MenuPopover'
 
 const Item = memo(function Item(props: IHeaderMenu) {
-  const { title, titleKey, path, icon, do: onAction } = props
+  const { title, titleKey, path, icon, dividerBefore, do: onAction } = props
   const t = useTranslations('common')
 
   const displayTitle = titleKey ? t(titleKey as any) : title
 
-  const lang = useLocale()
-  const centered = lang === 'zh' || icon!
-
   const itemClass = clsxm(
-    'relative flex w-full items-center whitespace-nowrap px-4 py-2.5 text-sm duration-200 hover:bg-accent/8 hover:text-accent',
-    centered ? 'justify-start gap-2.5' : 'justify-start gap-3',
+    'group/item relative flex w-full items-center justify-start gap-2.5 whitespace-nowrap px-4 py-2.5 text-[13.5px] text-zinc-700 duration-150 hover:bg-accent/8 hover:text-accent dark:text-zinc-200 dark:hover:text-accent',
   )
+
+  const iconWrap = !!icon && (
+    <span className="flex size-4 shrink-0 items-center justify-center text-[15px] text-zinc-500 transition-colors group-hover/item:text-accent dark:text-zinc-400">
+      {icon}
+    </span>
+  )
+
+  const divider = dividerBefore ? (
+    <div
+      className="mx-3 my-1 h-px bg-zinc-200/75 dark:bg-zinc-800"
+      role="separator"
+    />
+  ) : null
 
   if (path.startsWith('#') && onAction) {
     return (
-      <button
-        type="button"
-        onClick={() => onAction()}
-        className={itemClass}
-        role="menuitem"
-      >
-        {!!icon && <span className="flex w-4 shrink-0 justify-center">{icon}</span>}
-        <span>{displayTitle}</span>
-      </button>
+      <>
+        {divider}
+        <button
+          type="button"
+          onClick={() => onAction()}
+          className={itemClass}
+          role="menuitem"
+        >
+          {iconWrap}
+          <span>{displayTitle}</span>
+        </button>
+      </>
     )
   }
 
   if (path.startsWith('http')) {
     return (
-      <a
-        href={path}
-        target="_blank"
-        rel="noreferrer"
-        className={itemClass}
-        role="menuitem"
-      >
-        {!!icon && <span className="flex w-4 shrink-0 justify-center">{icon}</span>}
-        <span>{displayTitle}</span>
-      </a>
+      <>
+        {divider}
+        <a
+          href={path}
+          target="_blank"
+          rel="noreferrer"
+          className={itemClass}
+          role="menuitem"
+        >
+          {iconWrap}
+          <span>{displayTitle}</span>
+        </a>
+      </>
     )
   }
 
   return (
-    <Link
-      href={`${path}`}
-      onClick={onAction}
-      className={itemClass}
-      role="menuitem"
-    >
-      {!!icon && <span className="flex w-4 shrink-0 justify-center">{icon}</span>}
-      <span>{displayTitle}</span>
-    </Link>
+    <>
+      {divider}
+      <Link
+        href={`${path}`}
+        onClick={onAction}
+        className={itemClass}
+        role="menuitem"
+      >
+        {iconWrap}
+        <span>{displayTitle}</span>
+      </Link>
+    </>
   )
 })
