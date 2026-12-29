@@ -20,8 +20,10 @@ const NEXT_INTL_LOCALE_HEADER = 'X-NEXT-INTL-LOCALE'
 
 // Check if a string looks like a locale code (2-3 lowercase letters)
 const localePattern = /^[a-z]{2,3}$/
+const RESERVED_SHORT_ROUTES = new Set(['now', 'rss', 'api'])
 
 function isUnsupportedLocale(segment: string): boolean {
+  if (RESERVED_SHORT_ROUTES.has(segment)) return false
   return localePattern.test(segment) && !locales.includes(segment as any)
 }
 
