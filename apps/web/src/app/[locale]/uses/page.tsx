@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.0',
+    date: '2026.12.30',
+    title: 'v3.0 里程碑：StandBy 翻页屏保、桌宠亲密度养成与全站数据备份',
+    desc: '按 F 进入 Apple StandBy / Fliqlo 极简全屏翻页时钟屏保；猫耳桌宠上线亲密度等级、摸摸头与喂小鱼干互动；外观工坊新增昼夜自动明暗与全站个人数据一键 JSON 备份恢复。',
+  },
+  {
     version: 'v2.9',
     date: '2026.12.29',
     title: '极简摸鱼游戏厅 /arcade、桌面悬浮歌词条与侧边灵感草稿纸',
@@ -274,7 +280,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v2.9
+            v1.0 → v3.0
           </span>
         </div>
 
