@@ -357,6 +357,16 @@ export const CommandPaletteWidget = () => {
         run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
       },
       {
+        id: 'standby-clock',
+        group: '视觉与主题',
+        title: '桌搭屏保：进入「全屏翻页时钟 StandBy」(F)',
+        subtitle: 'OLED 暗夜 / 暖纸浅色 · 实时天气与音乐播控',
+        keywords: 'standby flip clock screensaver 屏保 时钟 翻页 桌搭',
+        icon: <IconClock className="size-4" />,
+        run: () =>
+          window.dispatchEvent(new CustomEvent('ayin:standby-toggle')),
+      },
+      {
         id: 'theme-studio',
         group: '视觉与主题',
         title: '打开「外观与阅读工坊」',

@@ -14,6 +14,7 @@ import { ScratchpadWidget } from '~/components/widgets/ayin/ScratchpadWidget'
 import { SelectionQuoteWidget } from '~/components/widgets/ayin/SelectionQuoteWidget'
 import { SharePosterWidget } from '~/components/widgets/ayin/SharePosterWidget'
 import { ShortcutsAndDelightsWidget } from '~/components/widgets/ayin/ShortcutsAndDelightsWidget'
+import { StandbyClockWidget } from '~/components/widgets/ayin/StandbyClockWidget'
 import { TactileSoundEngine } from '~/components/widgets/ayin/TactileSoundEngine'
 import { TerminalOverlayWidget } from '~/components/widgets/ayin/TerminalOverlayWidget'
 import { ThemeStudioWidget } from '~/components/widgets/ayin/ThemeStudioWidget'
@@ -44,6 +45,7 @@ export const Root: Component = ({ children }) => (
       <OmikujiFortuneModal />
       <ScratchpadWidget />
       <ShortcutsAndDelightsWidget />
+      <StandbyClockWidget />
       <BackToTopRing />
       <TactileSoundEngine />
       <FloatingMusicPlayer />

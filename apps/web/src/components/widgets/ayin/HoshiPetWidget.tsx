@@ -15,12 +15,13 @@ interface PetPrefs {
 }
 
 const STORAGE_KEY = 'ayin-hoshi-pet-v2'
+const AFFECTION_KEY = 'ayin-hoshi-pet-affection-v1'
 const SPEECHES = [
-  '摸摸头～',
+  '摸摸头最舒服啦 ♪',
   '今天也要开心呀 ♡',
   '喵呜～在巡逻你的小窝呢！',
-  '要不要开启「跟随鼠标」陪你逛逛？',
-  '点我齿轮可以换动作哦 ✨',
+  '写代码辛苦啦，记得喝水哦 ♡',
+  '要不要喂我一条小鱼干呀 ✧',
 ]
 
 const SPRITE_MAP: Record<PetMotion, string> = {
@@ -44,6 +45,24 @@ export const HoshiPetWidget = () => {
   const [speechVisible, setSpeechVisible] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [ready, setReady] = useState(false)
+  const [affection, setAffection] = useState(12)
+
+  useEffect(() => {
+    try {
+      const savedAff = Number(localStorage.getItem(AFFECTION_KEY))
+      if (Number.isFinite(savedAff) && savedAff >= 0) setAffection(savedAff)
+    } catch {}
+  }, [])
+
+  const addAffection = (delta: number) => {
+    setAffection((prev) => {
+      const next = prev + delta
+      try {
+        localStorage.setItem(AFFECTION_KEY, String(next))
+      } catch {}
+      return next
+    })
+  }
 
   const [prefs, setPrefs] = useState<PetPrefs>({
     size: 132,
@@ -577,6 +596,50 @@ export const HoshiPetWidget = () => {
                 </button>
               </div>
 
+              {/* Affection Level & Interactive Petting / Feeding */}
+              <div className="mb-3 rounded-xl border border-zinc-100 bg-zinc-50/85 p-2.5 dark:border-zinc-800 dark:bg-zinc-800/50">
+                <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
+                  <span className="font-medium text-zinc-600 dark:text-zinc-300">
+                    亲密度 Lv.{Math.floor(affection / 20) + 1}
+                  </span>
+                  <span className="font-mono text-accent tabular-nums">
+                    {affection % 20}/20 ♡
+                  </span>
+                </div>
+                <div className="mb-2 h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-700">
+                  <div
+                    className="h-full rounded-full bg-accent transition-all duration-300"
+                    style={{ width: `${((affection % 20) / 20) * 100}%` }}
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addAffection(2)
+                      switchMotion('peek', 4500)
+                      spawnSparkle('♡')
+                      say('摸摸头最舒服啦 ♡ (+2)')
+                    }}
+                    className="rounded-lg border border-zinc-200/80 bg-white/80 py-1 text-[11px] text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-700 dark:bg-zinc-900/70 dark:text-zinc-300"
+                  >
+                    摸摸头 +2
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      addAffection(5)
+                      switchMotion('run', 4500)
+                      spawnSparkle('✧')
+                      say('小鱼干真香！最喜欢 ayin 啦 ♪ (+5)')
+                    }}
+                    className="rounded-lg bg-accent/15 py-1 text-[11px] font-medium text-accent transition hover:bg-accent/25"
+                  >
+                    喂小鱼干 +5
+                  </button>
+                </div>
+              </div>
+
               <div className="mb-1.5 text-[10px] font-semibold tracking-wider text-zinc-400 uppercase">
                 姿态动作
               </div>
@@ -594,9 +657,9 @@ export const HoshiPetWidget = () => {
                     type="button"
                     onClick={() => {
                       switchMotion(m, 6000)
-                      if (m === 'run') say('冲呀！✨')
+                      if (m === 'run') say('冲呀！✧')
                       if (m === 'sleep') say('休息一会儿 Zzz')
-                      if (m === 'peek') say('哈喽～ 👋')
+                      if (m === 'peek') say('哈喽～ ♪')
                     }}
                     className={clsx(
                       'rounded-lg border py-1.5 text-[11px] transition',

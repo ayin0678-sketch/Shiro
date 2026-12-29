@@ -6,6 +6,7 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconArrowUp,
+  IconClock,
   IconCopy,
   IconMusic,
   IconPalette,
@@ -216,6 +217,14 @@ export const CustomContextMenuWidget = () => {
       >
         <IconSparkles className="size-3.5 text-zinc-400" />
         <span>抽一支今日御神签</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => fire('ayin:standby-toggle')}
+        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-accent/10 hover:text-accent"
+      >
+        <IconClock className="size-3.5 text-zinc-400" />
+        <span>全屏翻页时钟屏保 (F)</span>
       </button>
       <button
         type="button"
