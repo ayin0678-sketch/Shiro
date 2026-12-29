@@ -23,10 +23,12 @@ import {
   IconCloudRain,
   IconFeather,
   IconFilm,
+  IconGamepad,
   IconImage,
   IconLayers,
   IconMail,
   IconMapPin,
+  IconNotepad,
   IconPalette,
   IconShare,
   IconShuffle,
@@ -154,6 +156,11 @@ export const headerMenuConfig: IHeaderMenu[] = [
         path: '/footprints',
       },
       {
+        title: '摸鱼游戏',
+        icon: h(IconGamepad),
+        path: '/arcade',
+      },
+      {
         title: '成就徽章',
         icon: h(IconAward),
         path: '/achievements',
@@ -225,6 +232,12 @@ export const headerMenuConfig: IHeaderMenu[] = [
         icon: h(IconTerminal),
         path: '#action-terminal',
         do: () => dispatchEventSafe('ayin:terminal-toggle'),
+      },
+      {
+        title: '灵感草稿',
+        icon: h(IconNotepad),
+        path: '#action-scratchpad',
+        do: () => dispatchEventSafe('ayin:scratchpad-toggle'),
       },
       {
         title: '友链',

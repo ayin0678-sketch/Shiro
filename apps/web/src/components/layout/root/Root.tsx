@@ -10,6 +10,7 @@ import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidg
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
 import { OmikujiFortuneModal } from '~/components/widgets/ayin/OmikujiFortuneModal'
 import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
+import { ScratchpadWidget } from '~/components/widgets/ayin/ScratchpadWidget'
 import { SelectionQuoteWidget } from '~/components/widgets/ayin/SelectionQuoteWidget'
 import { SharePosterWidget } from '~/components/widgets/ayin/SharePosterWidget'
 import { ShortcutsAndDelightsWidget } from '~/components/widgets/ayin/ShortcutsAndDelightsWidget'
@@ -41,6 +42,7 @@ export const Root: Component = ({ children }) => (
       <SelectionQuoteWidget />
       <CustomContextMenuWidget />
       <OmikujiFortuneModal />
+      <ScratchpadWidget />
       <ShortcutsAndDelightsWidget />
       <BackToTopRing />
       <TactileSoundEngine />
