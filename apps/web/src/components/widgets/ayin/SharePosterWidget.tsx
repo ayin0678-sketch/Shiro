@@ -1,6 +1,7 @@
 'use client'
 
 import clsx from 'clsx'
+import { QRCodeSVG } from 'qrcode.react'
 import { useEffect, useRef, useState } from 'react'
 
 import { usePathname } from '~/i18n/navigation'
@@ -79,7 +80,9 @@ function wrapText(
 export const SharePosterWidget = () => {
   const pathname = usePathname()
   const [posterOpen, setPosterOpen] = useState(false)
+  const [modalTab, setModalTab] = useState<'poster' | 'qr'>('poster')
   const [theme, setTheme] = useState<PosterTheme>('light')
+  const [currentUrl, setCurrentUrl] = useState('https://www.ayin123.online/')
   const [pageTitle, setPageTitle] = useState('ayin 的数字花园')
   const [pageExcerpt, setPageExcerpt] = useState(
     '把喜欢的事情，一点一点做成生活。',
@@ -101,6 +104,7 @@ export const SharePosterWidget = () => {
   }, [pathname])
 
   const captureCurrentPage = () => {
+    setCurrentUrl(window.location.href)
     const cleanTitle = (document.title || 'ayin 的数字花园').replace(
       /\s*[-|·]\s*ayin.*$/i,
       '',
@@ -322,32 +326,80 @@ export const SharePosterWidget = () => {
               </button>
             </div>
 
-            {/* Theme Pills */}
-            <div className="mb-3 grid grid-cols-3 gap-1.5">
-              {(['light', 'paper', 'dark'] as const).map((t) => (
-                <button
-                  key={t}
-                  type="button"
-                  onClick={() => setTheme(t)}
-                  className={clsx(
-                    'rounded-lg border py-1.5 text-[11px] font-medium transition',
-                    theme === t
-                      ? 'border-accent bg-accent/12 text-accent'
-                      : 'border-zinc-200/80 text-zinc-500 hover:border-zinc-300 dark:border-zinc-700 dark:text-zinc-400',
-                  )}
-                >
-                  {POSTER_THEMES[t].label}
-                </button>
-              ))}
+            {/* Mode Switcher: Poster vs Mobile QR Handoff */}
+            <div className="mb-3 grid grid-cols-2 gap-1 rounded-xl border border-zinc-200/80 p-0.5 text-[11px] dark:border-zinc-800">
+              <button
+                type="button"
+                onClick={() => setModalTab('poster')}
+                className={clsx(
+                  'rounded-lg py-1.5 font-medium transition',
+                  modalTab === 'poster'
+                    ? 'bg-accent/15 text-accent'
+                    : 'text-zinc-500',
+                )}
+              >
+                杂志风分享海报
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalTab('qr')}
+                className={clsx(
+                  'rounded-lg py-1.5 font-medium transition',
+                  modalTab === 'qr'
+                    ? 'bg-accent/15 text-accent'
+                    : 'text-zinc-500',
+                )}
+              >
+                手机扫码续读 QR
+              </button>
             </div>
 
-            {/* Canvas Preview */}
-            <div className="overflow-hidden rounded-xl border border-zinc-200/70 bg-zinc-100/60 dark:border-zinc-800 dark:bg-zinc-950">
-              <canvas
-                ref={canvasRef}
-                className="mx-auto max-h-[54vh] w-auto object-contain"
-              />
-            </div>
+            {modalTab === 'qr' ? (
+              <div className="flex flex-col items-center rounded-xl border border-zinc-200/70 bg-white py-7 dark:border-zinc-800">
+                <QRCodeSVG
+                  value={currentUrl}
+                  size={190}
+                  fgColor="#18181b"
+                  bgColor="#ffffff"
+                  level="M"
+                />
+                <p className="mt-4 max-w-[260px] truncate font-mono text-[10.5px] text-zinc-400">
+                  {currentUrl}
+                </p>
+                <p className="mt-1 text-xs text-zinc-500">
+                  手机扫码即可无缝接力阅读本页
+                </p>
+              </div>
+            ) : (
+              <>
+                {/* Theme Pills */}
+                <div className="mb-3 grid grid-cols-3 gap-1.5">
+                  {(['light', 'paper', 'dark'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setTheme(t)}
+                      className={clsx(
+                        'rounded-lg border py-1.5 text-[11px] font-medium transition',
+                        theme === t
+                          ? 'border-accent bg-accent/12 text-accent'
+                          : 'border-zinc-200/80 text-zinc-500 hover:border-zinc-300 dark:border-zinc-700 dark:text-zinc-400',
+                      )}
+                    >
+                      {POSTER_THEMES[t].label}
+                    </button>
+                  ))}
+                </div>
+
+                {/* Canvas Preview */}
+                <div className="overflow-hidden rounded-xl border border-zinc-200/70 bg-zinc-100/60 dark:border-zinc-800 dark:bg-zinc-950">
+                  <canvas
+                    ref={canvasRef}
+                    className="mx-auto max-h-[50vh] w-auto object-contain"
+                  />
+                </div>
+              </>
+            )}
 
             <div className="mt-4 flex items-center justify-end gap-2">
               <button
@@ -357,14 +409,16 @@ export const SharePosterWidget = () => {
               >
                 关闭
               </button>
-              <button
-                type="button"
-                onClick={handleDownload}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:opacity-90"
-              >
-                <IconDownload className="size-3.5" />
-                <span>下载高清 PNG 海报</span>
-              </button>
+              {modalTab === 'poster' && (
+                <button
+                  type="button"
+                  onClick={handleDownload}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-accent px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:opacity-90"
+                >
+                  <IconDownload className="size-3.5" />
+                  <span>下载高清 PNG 海报</span>
+                </button>
+              )}
             </div>
           </div>
         </div>
