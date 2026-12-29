@@ -26,9 +26,11 @@ import {
   IconImage,
   IconLayers,
   IconMail,
+  IconMapPin,
   IconPalette,
   IconShare,
   IconShuffle,
+  IconTerminal,
   IconTimer,
   IconVolume,
 } from '~/components/widgets/ayin/AyinIcons'
@@ -147,6 +149,11 @@ export const headerMenuConfig: IHeaderMenu[] = [
         path: '/guestbook',
       },
       {
+        title: '山海足迹',
+        icon: h(IconMapPin),
+        path: '/footprints',
+      },
+      {
         title: '成就徽章',
         icon: h(IconAward),
         path: '/achievements',
@@ -212,6 +219,12 @@ export const headerMenuConfig: IHeaderMenu[] = [
         icon: h(IconVolume),
         path: '#action-sound',
         do: () => dispatchEventSafe('ayin:sound-toggle'),
+      },
+      {
+        title: '终端模式',
+        icon: h(IconTerminal),
+        path: '#action-terminal',
+        do: () => dispatchEventSafe('ayin:terminal-toggle'),
       },
       {
         title: '友链',

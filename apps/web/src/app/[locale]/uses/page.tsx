@@ -6,6 +6,7 @@ import {
   IconHeadphones,
   IconTerminal,
 } from '~/components/widgets/ayin/AyinIcons'
+import { HoloIdCard } from '~/components/widgets/ayin/HoloIdCard'
 import { SpotlightCard } from '~/components/widgets/ayin/SpotlightCard'
 import { Link } from '~/i18n/navigation'
 
@@ -90,6 +91,18 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v2.6',
+    date: '2026.12.29',
+    title: '交互式终端 CLI、山海足迹地图、划词金句与 3D 镭射名片',
+    desc: '按 ~ 键呼出全栈交互命令行，新增 /footprints 足迹航线图、划词引用/锚点/金句海报浮窗，以及本页顶部的 3D 全息数字名片。',
+  },
+  {
+    version: 'v2.5',
+    date: '2026.12.29',
+    title: '外观与阅读工坊、无干扰禅模式与 /now 此时此刻',
+    desc: '支持 5 款实时全站主题强调色与卡片光晕联动、4 套气质风格直选、无干扰禅阅读模式及可编辑 /now 生活近况专页。',
+  },
+  {
     version: 'v2.4',
     date: '2026.12.29',
     title: '触感微音效、灵感书签库与建站日志',
@@ -130,20 +143,28 @@ const CHANGELOG = [
 export default function UsesPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 lg:px-8">
-      {/* Header */}
-      <header className="mb-12">
-        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300">
-          <span className="size-1.5 rounded-full bg-accent" />
-          <span>Uses · 装备与架构清单</span>
+      {/* Header + 3D Holographic Digital Garden Pass */}
+      <header className="mb-12 flex flex-col justify-between gap-8 border-b border-zinc-200/75 pb-8 lg:flex-row lg:items-center dark:border-zinc-800">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 font-mono text-[11px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300">
+            <span className="size-1.5 rounded-full bg-accent" />
+            <span>USES & COLOPHON · 装备与架构清单</span>
+          </div>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+            我的数字工具箱与本站架构
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+            记录平时高频使用的开发工具、效率理念，以及这座博客如何以{' '}
+            <strong className="font-semibold text-accent">
+              0 元/月服务器成本
+            </strong>{' '}
+            稳定运行在云端并实现国内直连。
+          </p>
         </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-          我的数字工具箱与本站架构
-        </h1>
-        <p className="mt-3 max-w-2xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-          记录平时高频使用的开发工具、效率理念，以及这座博客如何以{' '}
-          <strong className="font-semibold text-accent">0 元/月服务器成本</strong>{' '}
-          稳定运行在云端并实现国内直连。
-        </p>
+
+        <div className="flex shrink-0 justify-center lg:justify-end">
+          <HoloIdCard />
+        </div>
       </header>
 
       {/* Section 1: Zero-Cost Cloud Stack */}
@@ -235,7 +256,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v2.4
+            v1.0 → v2.6
           </span>
         </div>
 

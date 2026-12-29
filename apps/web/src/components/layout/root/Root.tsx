@@ -7,8 +7,10 @@ import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlay
 import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidget'
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
 import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
+import { SelectionQuoteWidget } from '~/components/widgets/ayin/SelectionQuoteWidget'
 import { SharePosterWidget } from '~/components/widgets/ayin/SharePosterWidget'
 import { TactileSoundEngine } from '~/components/widgets/ayin/TactileSoundEngine'
+import { TerminalOverlayWidget } from '~/components/widgets/ayin/TerminalOverlayWidget'
 import { ThemeStudioWidget } from '~/components/widgets/ayin/ThemeStudioWidget'
 
 import { Content } from '../content/Content'
@@ -31,6 +33,8 @@ export const Root: Component = ({ children }) => (
       <AmbientSoundWidget />
       <SharePosterWidget />
       <ThemeStudioWidget />
+      <TerminalOverlayWidget />
+      <SelectionQuoteWidget />
       <TactileSoundEngine />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
