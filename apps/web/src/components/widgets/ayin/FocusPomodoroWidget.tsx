@@ -3,9 +3,10 @@
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 
-type TimerMode = 'focus' | 'break'
+type TimerMode = 'focus' | 'break' | 'breathe'
+type BreathPhase = 'inhale' | 'hold' | 'exhale'
 
-const DURATIONS: Record<TimerMode, number> = {
+const DURATIONS: Record<'focus' | 'break', number> = {
   focus: 25 * 60,
   break: 5 * 60,
 }
@@ -36,6 +37,7 @@ export const FocusPomodoroWidget = () => {
   const [mode, setMode] = useState<TimerMode>('focus')
   const [secondsLeft, setSecondsLeft] = useState(DURATIONS.focus)
   const [running, setRunning] = useState(false)
+  const [breathPhase, setBreathPhase] = useState<BreathPhase>('inhale')
 
   useEffect(() => {
     const onToggle = () => setVisible((v) => !v)
@@ -44,7 +46,7 @@ export const FocusPomodoroWidget = () => {
   }, [])
 
   useEffect(() => {
-    if (!running) return
+    if (!running || mode === 'breathe') return
     const timer = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -56,11 +58,41 @@ export const FocusPomodoroWidget = () => {
       })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [running])
+  }, [running, mode])
+
+  // 4-2-4 Mindful Breathing Rhythm Loop
+  useEffect(() => {
+    if (!visible || mode !== 'breathe') return
+    let cancelled = false
+    let t1 = 0
+    let t2 = 0
+    let t3 = 0
+
+    const cycle = () => {
+      if (cancelled) return
+      setBreathPhase('inhale')
+      t1 = window.setTimeout(() => {
+        if (cancelled) return
+        setBreathPhase('hold')
+        t2 = window.setTimeout(() => {
+          if (cancelled) return
+          setBreathPhase('exhale')
+          t3 = window.setTimeout(cycle, 4000)
+        }, 2000)
+      }, 4000)
+    }
+    cycle()
+    return () => {
+      cancelled = true
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+      window.clearTimeout(t3)
+    }
+  }, [visible, mode])
 
   if (!visible) return null
 
-  const total = DURATIONS[mode]
+  const total = mode === 'break' ? DURATIONS.break : DURATIONS.focus
   const pct = Math.max(0, Math.min(100, ((total - secondsLeft) / total) * 100))
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0')
   const ss = String(secondsLeft % 60).padStart(2, '0')
@@ -68,16 +100,16 @@ export const FocusPomodoroWidget = () => {
   const switchMode = (next: TimerMode) => {
     setRunning(false)
     setMode(next)
-    setSecondsLeft(DURATIONS[next])
+    if (next !== 'breathe') setSecondsLeft(DURATIONS[next])
   }
 
   return (
     <div
-      className="fixed top-20 right-4 z-40 w-[224px] rounded-2xl border border-zinc-200/85 bg-white/92 p-3.5 shadow-xl backdrop-blur-xl select-none dark:border-zinc-700/85 dark:bg-zinc-900/92"
+      className="fixed top-20 right-4 z-40 w-[244px] rounded-2xl border border-zinc-200/85 bg-white/92 p-3.5 shadow-xl backdrop-blur-xl select-none dark:border-zinc-700/85 dark:bg-zinc-900/92"
       role="region"
       aria-label="极简番茄专注钟"
     >
-      <div className="mb-2 flex items-center justify-between">
+      <div className="mb-2.5 flex items-center justify-between">
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -89,7 +121,7 @@ export const FocusPomodoroWidget = () => {
                 : 'text-zinc-400 hover:text-zinc-600',
             )}
           >
-            专注 25m
+            专注
           </button>
           <button
             type="button"
@@ -101,7 +133,19 @@ export const FocusPomodoroWidget = () => {
                 : 'text-zinc-400 hover:text-zinc-600',
             )}
           >
-            小憩 5m
+            小憩
+          </button>
+          <button
+            type="button"
+            onClick={() => switchMode('breathe')}
+            className={clsx(
+              'rounded-md px-2 py-0.5 text-[11px] font-medium transition',
+              mode === 'breathe'
+                ? 'bg-accent/15 text-accent'
+                : 'text-zinc-400 hover:text-zinc-600',
+            )}
+          >
+            呼吸
           </button>
         </div>
         <button
@@ -114,39 +158,67 @@ export const FocusPomodoroWidget = () => {
         </button>
       </div>
 
-      <div className="my-2 text-center font-mono text-3xl font-semibold tracking-tight text-zinc-800 tabular-nums dark:text-zinc-100">
-        {mm}:{ss}
-      </div>
+      {mode === 'breathe' ? (
+        <div className="flex flex-col items-center py-3">
+          <div className="relative flex size-24 items-center justify-center">
+            <span
+              className="absolute inset-0 rounded-full bg-accent/18 transition-transform duration-[4000ms] ease-in-out"
+              style={{
+                transform:
+                  breathPhase === 'inhale' || breathPhase === 'hold'
+                    ? 'scale(1)'
+                    : 'scale(0.55)',
+              }}
+            />
+            <span className="relative text-xs font-medium text-accent">
+              {breathPhase === 'inhale'
+                ? '深吸气 · 4s'
+                : breathPhase === 'hold'
+                  ? '轻屏息 · 2s'
+                  : '慢呼气 · 4s'}
+            </span>
+          </div>
+          <p className="mt-2 text-[10.5px] text-zinc-400">
+            跟随光环舒缓肩颈与视线
+          </p>
+        </div>
+      ) : (
+        <>
+          <div className="my-2 text-center font-mono text-3xl font-semibold tracking-tight text-zinc-800 tabular-nums dark:text-zinc-100">
+            {mm}:{ss}
+          </div>
 
-      <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
-        <div
-          className="h-full rounded-full bg-accent transition-all duration-500"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+          <div className="mb-3 h-1 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+            <div
+              className="h-full rounded-full bg-accent transition-all duration-500"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
 
-      <div className="grid grid-cols-2 gap-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            if (secondsLeft === 0) setSecondsLeft(DURATIONS[mode])
-            setRunning((r) => !r)
-          }}
-          className="rounded-lg bg-accent py-1.5 text-xs font-medium text-white transition hover:opacity-90"
-        >
-          {running ? '暂停' : '开始'}
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            setRunning(false)
-            setSecondsLeft(DURATIONS[mode])
-          }}
-          className="rounded-lg border border-zinc-200 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
-        >
-          重置
-        </button>
-      </div>
+          <div className="grid grid-cols-2 gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                if (secondsLeft === 0) setSecondsLeft(DURATIONS[mode])
+                setRunning((r) => !r)
+              }}
+              className="rounded-lg bg-accent py-1.5 text-xs font-medium text-white transition hover:opacity-90"
+            >
+              {running ? '暂停' : '开始'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setRunning(false)
+                setSecondsLeft(DURATIONS[mode])
+              }}
+              className="rounded-lg border border-zinc-200 py-1.5 text-xs text-zinc-600 hover:bg-zinc-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+            >
+              重置
+            </button>
+          </div>
+        </>
+      )}
     </div>
   )
 }

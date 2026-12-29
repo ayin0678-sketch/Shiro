@@ -13,6 +13,7 @@ import {
   IconRefresh,
   IconShuffle,
   IconSkipNext,
+  IconSparkles,
   IconTerminal,
 } from './AyinIcons'
 
@@ -207,6 +208,14 @@ export const CustomContextMenuWidget = () => {
       >
         <IconShuffle className="size-3.5 text-zinc-400" />
         <span>手气不错 · 随机漫游</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => fire('ayin:omikuji-open')}
+        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-accent/10 hover:text-accent"
+      >
+        <IconSparkles className="size-3.5 text-zinc-400" />
+        <span>抽一支今日御神签</span>
       </button>
       <button
         type="button"

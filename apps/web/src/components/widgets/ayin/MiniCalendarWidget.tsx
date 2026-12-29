@@ -18,6 +18,7 @@ import {
   IconDroplet,
   IconMail,
   IconMoon,
+  IconSparkles,
 } from './AyinIcons'
 import { GitHubActivityCard } from './GitHubActivityCard'
 import { GlobeWeatherCard } from './GlobeWeatherCard'
@@ -404,7 +405,17 @@ export const MiniCalendarWidget = () => {
             此时此刻 · 数字花园中枢
           </h2>
         </div>
-        <div className="flex items-center gap-2 text-[11px] text-zinc-400">
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-400">
+          <button
+            type="button"
+            onClick={() =>
+              window.dispatchEvent(new CustomEvent('ayin:omikuji-open'))
+            }
+            className="inline-flex items-center gap-1.5 rounded-full border border-accent/40 bg-accent/8 px-2.5 py-1 font-medium text-accent transition hover:bg-accent/15"
+          >
+            <IconSparkles className="size-3.5" />
+            <span>今日御神签</span>
+          </button>
           <Link
             href="/letter"
             className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200/80 bg-white/70 px-2.5 py-1 text-zinc-600 transition hover:border-accent/60 hover:text-accent dark:border-zinc-800 dark:bg-zinc-900/60 dark:text-zinc-300"
