@@ -38,11 +38,11 @@
   }
 }
 
-/* Bento Mouse Spotlight Glow */
+/* Bento Mouse Spotlight Glow (dynamically follows --color-accent) */
 .ayin-spotlight-glow {
   background: radial-gradient(
     340px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(57, 197, 187, 0.13),
+    color-mix(in srgb, var(--color-accent, #39c5bb) 14%, transparent),
     transparent 62%
   );
 }
@@ -50,7 +50,7 @@
 [data-theme='dark'] .ayin-spotlight-glow {
   background: radial-gradient(
     360px circle at var(--spot-x, 50%) var(--spot-y, 50%),
-    rgba(57, 197, 187, 0.18),
+    color-mix(in srgb, var(--color-accent, #39c5bb) 20%, transparent),
     transparent 62%
   );
 }
@@ -411,4 +411,22 @@ html[data-ayin-style='swiss'].dark .ayin-bento-card {
   .ayin-fade-up {
     animation: none !important;
   }
+}
+
+/* Distraction-Free Zen Reading Mode (Awwwards editorial craft) */
+html[data-ayin-zen='true'] header,
+html[data-ayin-zen='true'] footer,
+html[data-ayin-zen='true'] [aria-label='快捷命令面板'],
+html[data-ayin-zen='true'] [aria-label='打开快捷命令面板'],
+html[data-ayin-zen='true'] [aria-label='桌面宠物'] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 260ms ease;
+}
+
+html[data-ayin-zen='true'] article.prose,
+html[data-ayin-zen='true'] .prose {
+  max-width: 68ch;
+  margin-left: auto;
+  margin-right: auto;
 }
