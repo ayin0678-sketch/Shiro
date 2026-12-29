@@ -6,6 +6,8 @@ import { useEffect, useState } from 'react'
 
 import { Link } from '~/i18n/navigation'
 
+import { IconLock, IconMail } from './AyinIcons'
+
 interface TimeLetter {
   id: string
   title: string
@@ -321,8 +323,9 @@ export const LetterArchiveClient = () => {
           onSubmit={handleCreateLetter}
           className="ayin-bento-card mb-8 rounded-2xl border border-accent/40 bg-white/90 p-5 shadow-lg dark:bg-zinc-900/90"
         >
-          <h2 className="mb-4 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-            ✉️ 写一封寄往未来的信（保存在本地浏览器）
+          <h2 className="mb-4 flex items-center gap-1.5 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+            <IconMail className="size-4 text-accent" />
+            <span>写一封寄往未来的信（保存在本地浏览器）</span>
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <input
@@ -424,8 +427,8 @@ export const LetterArchiveClient = () => {
 
             {activeLocked ? (
               <div className="py-8 text-center">
-                <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-accent/15 text-xl text-accent">
-                  🔒
+                <div className="mx-auto flex size-14 items-center justify-center rounded-full bg-accent/15 text-accent">
+                  <IconLock className="size-6" />
                 </div>
                 <h3 className="mt-4 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
                   这封信仍处于时间胶囊封印期

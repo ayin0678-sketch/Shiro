@@ -1,11 +1,18 @@
 'use client'
 
 import clsx from 'clsx'
-import type { FormEvent } from 'react'
+import type { ComponentType, FormEvent, SVGProps } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 
 import { Link } from '~/i18n/navigation'
 
+import {
+  IconBook,
+  IconFilm,
+  IconShuffle,
+  IconSparkles,
+  IconTv,
+} from './AyinIcons'
 import { SpotlightCard } from './SpotlightCard'
 
 type MediaKind = 'anime' | 'movie' | 'book'
@@ -28,10 +35,13 @@ interface MediaItem {
 
 const STORAGE_KEY = 'ayin-media-shelf-v1'
 
-const KIND_META: Record<MediaKind, { label: string; icon: string }> = {
-  anime: { label: '番剧 / 动画', icon: '🎞️' },
-  movie: { label: '电影 / 剧集', icon: '🎬' },
-  book: { label: '书籍 / 漫画', icon: '📚' },
+const KIND_META: Record<
+  MediaKind,
+  { label: string; Icon: ComponentType<SVGProps<SVGSVGElement>> }
+> = {
+  anime: { label: '番剧 / 动画', Icon: IconTv },
+  movie: { label: '电影 / 剧集', Icon: IconFilm },
+  book: { label: '书籍 / 漫画', Icon: IconBook },
 }
 
 const STATUS_META: Record<
@@ -259,7 +269,7 @@ export const MediaShelfClient = () => {
             onClick={pickRandom}
             className="inline-flex items-center gap-1.5 rounded-xl border border-zinc-200/90 bg-white/85 px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:border-accent/60 hover:text-accent dark:border-zinc-700 dark:bg-zinc-900/85 dark:text-zinc-200"
           >
-            <span>🎲</span>
+            <IconShuffle className="size-3.5" />
             <span>随机抽一部</span>
           </button>
           <button
@@ -275,23 +285,27 @@ export const MediaShelfClient = () => {
       {/* Filter Bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1.5">
-          {(['all', 'anime', 'movie', 'book'] as const).map((k) => (
-            <button
-              key={k}
-              type="button"
-              onClick={() => setKindFilter(k)}
-              className={clsx(
-                'rounded-full border px-3 py-1 text-xs transition',
-                kindFilter === k
-                  ? 'border-accent bg-accent text-white'
-                  : 'border-zinc-200/80 bg-white/75 text-zinc-600 hover:border-accent/50 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300',
-              )}
-            >
-              {k === 'all'
-                ? `全部 (${items.length})`
-                : `${KIND_META[k].icon} ${KIND_META[k].label}`}
-            </button>
-          ))}
+          {(['all', 'anime', 'movie', 'book'] as const).map((k) => {
+            const KindIcon = k === 'all' ? null : KIND_META[k].Icon
+            return (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setKindFilter(k)}
+                className={clsx(
+                  'inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition',
+                  kindFilter === k
+                    ? 'border-accent bg-accent text-white'
+                    : 'border-zinc-200/80 bg-white/75 text-zinc-600 hover:border-accent/50 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300',
+                )}
+              >
+                {KindIcon && <KindIcon className="size-3.5" />}
+                <span>
+                  {k === 'all' ? `全部 (${items.length})` : KIND_META[k].label}
+                </span>
+              </button>
+            )
+          })}
         </div>
 
         <div className="flex items-center gap-1.5">
@@ -319,8 +333,9 @@ export const MediaShelfClient = () => {
           onSubmit={handleAdd}
           className="ayin-bento-card mb-8 rounded-2xl border border-accent/40 bg-white/90 p-5 shadow-lg dark:bg-zinc-900/90"
         >
-          <h2 className="mb-3 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
-            📌 添加一部作品到书影音阁（保存在本地浏览器，0 数据库占用）
+          <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-zinc-800 dark:text-zinc-100">
+            <IconSparkles className="size-4 text-accent" />
+            <span>添加一部作品到书影音阁（保存在本地浏览器，0 数据库占用）</span>
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             <input
@@ -415,8 +430,12 @@ export const MediaShelfClient = () => {
               <div className="flex flex-1 flex-col justify-between p-4">
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] text-zinc-400">
-                      {KIND_META[item.kind].icon} {item.year}
+                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                      {(() => {
+                        const ItemIcon = KIND_META[item.kind].Icon
+                        return <ItemIcon className="size-3.5" />
+                      })()}
+                      <span>{item.year}</span>
                     </span>
                     <span
                       className={clsx(
@@ -470,9 +489,14 @@ export const MediaShelfClient = () => {
             <div className="p-6">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <span className="font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
-                    {KIND_META[selected.kind].icon} {KIND_META[selected.kind].label} ·{' '}
-                    {selected.year}
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
+                    {(() => {
+                      const SelIcon = KIND_META[selected.kind].Icon
+                      return <SelIcon className="size-3.5 text-accent" />
+                    })()}
+                    <span>
+                      {KIND_META[selected.kind].label} · {selected.year}
+                    </span>
                   </span>
                   <h2 className="mt-1 text-xl font-bold text-zinc-900 dark:text-zinc-50">
                     {selected.title}

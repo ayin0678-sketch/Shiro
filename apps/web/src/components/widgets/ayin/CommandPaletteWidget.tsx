@@ -2,9 +2,51 @@
 
 import clsx from 'clsx'
 import { useTheme } from 'next-themes'
+import type { ReactNode } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { usePathname, useRouter } from '~/i18n/navigation'
+
+import {
+  IconAward,
+  IconClock,
+  IconCloudRain,
+  IconContrast,
+  IconExternal,
+  IconEyeOff,
+  IconFilm,
+  IconHeart,
+  IconHome,
+  IconImage,
+  IconLayers,
+  IconLink,
+  IconMail,
+  IconMoon,
+  IconMusic,
+  IconPalette,
+  IconPaw,
+  IconPen,
+  IconRefresh,
+  IconShuffle,
+  IconSkipNext,
+  IconSparkles,
+  IconSun,
+  IconTarget,
+  IconTextSize,
+  IconTimer,
+  IconType,
+  IconZap,
+} from './AyinIcons'
+
+type SiteStyle = 'shiro' | 'paper' | 'ink' | 'swiss'
+
+const STYLE_ORDER: SiteStyle[] = ['shiro', 'paper', 'ink', 'swiss']
+const STYLE_LABELS: Record<SiteStyle, string> = {
+  shiro: 'Shiro 清透',
+  paper: '暖纸手账',
+  ink: '水墨枝桠',
+  swiss: '瑞士极简',
+}
 
 interface CommandItem {
   id: string
@@ -12,7 +54,7 @@ interface CommandItem {
   title: string
   subtitle: string
   keywords: string
-  icon: string
+  icon: ReactNode
   run: () => void
 }
 
@@ -26,9 +68,7 @@ export const CommandPaletteWidget = () => {
   const [toastMsg, setToastMsg] = useState('')
   const [readerFont, setReaderFont] = useState<'sans' | 'serif'>('sans')
   const [readerSize, setReaderSize] = useState<'md' | 'lg' | 'xl'>('md')
-  const [siteStyle, setSiteStyle] = useState<'shiro' | 'paper' | 'swiss'>(
-    'shiro',
-  )
+  const [siteStyle, setSiteStyle] = useState<SiteStyle>('shiro')
   const inputRef = useRef<HTMLInputElement | null>(null)
 
   const showToast = (msg: string) => {
@@ -50,8 +90,8 @@ export const CommandPaletteWidget = () => {
         setReaderSize(s)
         document.documentElement.setAttribute('data-ayin-fontsize', s)
       }
-      const st = localStorage.getItem('ayin-site-style')
-      if (st === 'shiro' || st === 'paper' || st === 'swiss') {
+      const st = localStorage.getItem('ayin-site-style') as SiteStyle | null
+      if (st && STYLE_ORDER.includes(st)) {
         setSiteStyle(st)
         document.documentElement.setAttribute('data-ayin-style', st)
       }
@@ -61,19 +101,13 @@ export const CommandPaletteWidget = () => {
   useEffect(() => {
     const onStyleCycle = () => {
       setSiteStyle((prev) => {
-        const next: 'shiro' | 'paper' | 'swiss' =
-          prev === 'shiro' ? 'paper' : prev === 'paper' ? 'swiss' : 'shiro'
+        const next =
+          STYLE_ORDER[(STYLE_ORDER.indexOf(prev) + 1) % STYLE_ORDER.length]
         document.documentElement.setAttribute('data-ayin-style', next)
         try {
           localStorage.setItem('ayin-site-style', next)
         } catch {}
-        const label =
-          next === 'shiro'
-            ? 'Shiro 清透'
-            : next === 'paper'
-              ? '暖纸手账'
-              : '瑞士极简'
-        showToast(`已切换全站风格：${label}`)
+        showToast(`全站风格已切换 · ${STYLE_LABELS[next]}`)
         return next
       })
     }
@@ -92,7 +126,7 @@ export const CommandPaletteWidget = () => {
       ]
       const pool = routes.filter((r) => r !== pathname)
       const target = pool[Math.floor(Math.random() * pool.length)] || '/gallery'
-      showToast('🎲 正在随机漫游...')
+      showToast('正在随机漫游...')
       router.push(target)
     }
 
@@ -112,7 +146,7 @@ export const CommandPaletteWidget = () => {
         title: '回到首页',
         subtitle: '主页壁纸与现代 Bento 仪表盘',
         keywords: 'home index 首页 主页',
-        icon: '⌂',
+        icon: <IconHome className="size-4" />,
         run: () => router.push('/'),
       },
       {
@@ -121,7 +155,7 @@ export const CommandPaletteWidget = () => {
         title: '文稿列表',
         subtitle: '浏览全部技术与生活长文',
         keywords: 'posts articles 文稿 文章',
-        icon: '✎',
+        icon: <IconPen className="size-4" />,
         run: () => router.push('/posts'),
       },
       {
@@ -130,7 +164,7 @@ export const CommandPaletteWidget = () => {
         title: '手记随笔',
         subtitle: '日常碎碎念与生活日记',
         keywords: 'notes diary 手记 日记',
-        icon: '✦',
+        icon: <IconSparkles className="size-4" />,
         run: () => router.push('/notes'),
       },
       {
@@ -139,7 +173,7 @@ export const CommandPaletteWidget = () => {
         title: '光影画廊',
         subtitle: '壁纸灵感墙 · 点击放大或一键设为首页壁纸',
         keywords: 'gallery photos wallpapers 画廊 相册 壁纸',
-        icon: '◈',
+        icon: <IconImage className="size-4" />,
         run: () => router.push('/gallery'),
       },
       {
@@ -148,17 +182,8 @@ export const CommandPaletteWidget = () => {
         title: '书影音阁（Media Shelf）',
         subtitle: '番剧、电影与书架档案 · 支持随机盲盒与本地记录',
         keywords: 'shelf anime movie book bangumi 书影音 番剧 电影 书架',
-        icon: '🎬',
+        icon: <IconFilm className="size-4" />,
         run: () => router.push('/shelf'),
-      },
-      {
-        id: 'nav-uses',
-        group: '页面导航',
-        title: '装备与技术栈（Uses）',
-        subtitle: '常用软硬件工具与本站 0 元云架构清单',
-        keywords: 'uses gear setup stack 装备 清单 好物',
-        icon: '❖',
-        run: () => router.push('/uses'),
       },
       {
         id: 'nav-letter',
@@ -166,17 +191,26 @@ export const CommandPaletteWidget = () => {
         title: '岁月信箱 · 时间胶囊',
         subtitle: '3D 火漆信封与倒计时解封 · 写给未来的自己',
         keywords: 'letter capsule time mail 岁月 信箱 时间胶囊 信件',
-        icon: '✉',
+        icon: <IconMail className="size-4" />,
         run: () => router.push('/letter'),
       },
       {
         id: 'nav-achievements',
         group: '页面导航',
-        title: '极简成就徽章馆',
+        title: '成就徽章馆',
         subtitle: '零成本建站、图床迁徙与数字花园里程碑证书',
         keywords: 'achievements badges medals 成就 徽章 里程碑',
-        icon: '🏅',
+        icon: <IconAward className="size-4" />,
         run: () => router.push('/achievements'),
+      },
+      {
+        id: 'nav-uses',
+        group: '页面导航',
+        title: '装备与技术栈（Uses）',
+        subtitle: '常用软硬件工具与本站 0 元云架构清单',
+        keywords: 'uses gear setup stack 装备 清单 好物',
+        icon: <IconLayers className="size-4" />,
+        run: () => router.push('/uses'),
       },
       {
         id: 'nav-timeline',
@@ -184,7 +218,7 @@ export const CommandPaletteWidget = () => {
         title: '时光时间线',
         subtitle: '按年份回顾所有文章与手记',
         keywords: 'timeline history 时间线 归档',
-        icon: '◷',
+        icon: <IconClock className="size-4" />,
         run: () => router.push('/timeline'),
       },
       {
@@ -193,8 +227,31 @@ export const CommandPaletteWidget = () => {
         title: '友人帐',
         subtitle: '看看有趣的朋友们',
         keywords: 'friends links 友链 朋友',
-        icon: '♡',
+        icon: <IconHeart className="size-4" />,
         run: () => router.push('/friends'),
+      },
+      {
+        id: 'random-wander',
+        group: '页面导航',
+        title: '手气不错：随机漫游站内页面',
+        subtitle: '在文章、画廊、书影音、岁月信箱与成就馆之间随机传送',
+        keywords: 'random lucky wander 随机 漫游 探索',
+        icon: <IconShuffle className="size-4" />,
+        run: () => window.dispatchEvent(new CustomEvent('ayin:random-wander')),
+      },
+      {
+        id: 'copy-url',
+        group: '页面导航',
+        title: '复制当前页面分享链接',
+        subtitle: '一键复制地址栏 URL 分享给朋友',
+        keywords: 'copy share link url 复制 分享 链接',
+        icon: <IconLink className="size-4" />,
+        run: () => {
+          void navigator.clipboard
+            ?.writeText(window.location.href)
+            .then(() => showToast('已复制当前页面链接'))
+            .catch(() => {})
+        },
       },
       {
         id: 'nav-admin',
@@ -202,7 +259,7 @@ export const CommandPaletteWidget = () => {
         title: '打开 Mix Space 后台',
         subtitle: '前往 api.ayin123.online 管理文章与配置',
         keywords: 'admin dashboard 后台 管理',
-        icon: '↗',
+        icon: <IconExternal className="size-4" />,
         run: () =>
           window.open(
             'https://api.ayin123.online/proxy/qaqdmin',
@@ -213,11 +270,26 @@ export const CommandPaletteWidget = () => {
       {
         id: 'theme-toggle',
         group: '视觉与主题',
-        title: resolvedTheme === 'dark' ? '切换到浅色纸张模式' : '切换到深色暗夜模式',
+        title:
+          resolvedTheme === 'dark' ? '切换到浅色纸张模式' : '切换到深色暗夜模式',
         subtitle: '即时切换全站明暗视觉主题',
         keywords: 'theme dark light 主题 深色 浅色 暗黑',
-        icon: resolvedTheme === 'dark' ? '☀' : '☾',
+        icon:
+          resolvedTheme === 'dark' ? (
+            <IconSun className="size-4" />
+          ) : (
+            <IconMoon className="size-4" />
+          ),
         run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+      },
+      {
+        id: 'site-style',
+        group: '视觉与主题',
+        title: `全站气质风格：当前「${STYLE_LABELS[siteStyle]}」（点击切换）`,
+        subtitle: '在 Shiro 清透 / 暖纸手账 / 水墨枝桠 / 瑞士极简间无缝切换',
+        keywords: 'style paper swiss ink plum 风格 暖纸 手账 水墨 瑞士 换肤',
+        icon: <IconPalette className="size-4" />,
+        run: () => window.dispatchEvent(new CustomEvent('ayin:style-cycle')),
       },
       {
         id: 'wallpaper-next',
@@ -225,7 +297,7 @@ export const CommandPaletteWidget = () => {
         title: '切换下一张首页壁纸',
         subtitle: '在 4 张二次元风景壁纸间即时轮换',
         keywords: 'wallpaper next 壁纸 换图',
-        icon: '⟳',
+        icon: <IconRefresh className="size-4" />,
         run: () => window.dispatchEvent(new CustomEvent('ayin:wallpaper-next')),
       },
       {
@@ -234,30 +306,9 @@ export const CommandPaletteWidget = () => {
         title: '切换「氛围壁纸 ↔ 极简纸张风」',
         subtitle: '一键隐藏或恢复首页全宽壁纸背景',
         keywords: 'wallpaper paper minimal 极简 纯白 纸张',
-        icon: '◐',
+        icon: <IconContrast className="size-4" />,
         run: () =>
           window.dispatchEvent(new CustomEvent('ayin:wallpaper-toggle')),
-      },
-      {
-        id: 'site-style',
-        group: '视觉与主题',
-        title: `全站气质风格：当前「${siteStyle === 'shiro' ? 'Shiro 清透' : siteStyle === 'paper' ? '暖纸手账' : '瑞士极简'}」（点击切换）`,
-        subtitle: '在 Shiro 清透 / 暖纸手账 / 瑞士极简三套美学间无缝切换',
-        keywords: 'style paper swiss theme life 风格 暖纸 手账 瑞士 换肤',
-        icon: '◈',
-        run: () => {
-          const next: 'shiro' | 'paper' | 'swiss' =
-            siteStyle === 'shiro'
-              ? 'paper'
-              : siteStyle === 'paper'
-                ? 'swiss'
-                : 'shiro'
-          setSiteStyle(next)
-          document.documentElement.setAttribute('data-ayin-style', next)
-          try {
-            localStorage.setItem('ayin-site-style', next)
-          } catch {}
-        },
       },
       {
         id: 'reader-font',
@@ -268,7 +319,7 @@ export const CommandPaletteWidget = () => {
             : '阅读排版：切换为「现代黑体 (Sans)」',
         subtitle: '类余白杂志阅读体验 · 实时改变文章字体风格',
         keywords: 'font serif sans typography 字体 衬线 黑体 排版 阅读',
-        icon: 'Aa',
+        icon: <IconType className="size-4" />,
         run: () => {
           const next = readerFont === 'sans' ? 'serif' : 'sans'
           setReaderFont(next)
@@ -284,7 +335,7 @@ export const CommandPaletteWidget = () => {
         title: `阅读字号：当前「${readerSize === 'md' ? '标准' : readerSize === 'lg' ? '舒适偏大' : '护眼大号'}」（点击切换）`,
         subtitle: '在标准 / 舒适偏大 / 护眼大号三档之间循环切换',
         keywords: 'size fontsize reading 字号 大小 护眼 排版',
-        icon: '↕',
+        icon: <IconTextSize className="size-4" />,
         run: () => {
           const next: 'md' | 'lg' | 'xl' =
             readerSize === 'md' ? 'lg' : readerSize === 'lg' ? 'xl' : 'md'
@@ -301,7 +352,7 @@ export const CommandPaletteWidget = () => {
         title: '专注工具：打开 / 关闭「番茄专注钟」',
         subtitle: '25分钟专注 / 5分钟小憩 · 搭配轻音乐沉浸创作',
         keywords: 'pomodoro timer focus 番茄 专注 计时器',
-        icon: '⏱',
+        icon: <IconTimer className="size-4" />,
         run: () =>
           window.dispatchEvent(new CustomEvent('ayin:pomodoro-toggle')),
       },
@@ -311,31 +362,8 @@ export const CommandPaletteWidget = () => {
         title: '伴读声景：打开 / 关闭「环境白噪音混音台」',
         subtitle: '细雨 / 海风 / 暖棕专注 / 壁炉微声 · 零外链纯合成',
         keywords: 'ambient rain noise sound 白噪音 雨声 助眠 专注',
-        icon: '🌧',
+        icon: <IconCloudRain className="size-4" />,
         run: () => window.dispatchEvent(new CustomEvent('ayin:ambient-toggle')),
-      },
-      {
-        id: 'random-wander',
-        group: '页面导航',
-        title: '手气不错：随机漫游站内页面',
-        subtitle: '在文章、画廊、书影音、岁月信箱与成就馆之间随机传送',
-        keywords: 'random lucky wander 随机 漫游 探索',
-        icon: '🎲',
-        run: () => window.dispatchEvent(new CustomEvent('ayin:random-wander')),
-      },
-      {
-        id: 'copy-url',
-        group: '页面导航',
-        title: '复制当前页面分享链接',
-        subtitle: '一键复制地址栏 URL 分享给朋友',
-        keywords: 'copy share link url 复制 分享 链接',
-        icon: '🔗',
-        run: () => {
-          void navigator.clipboard
-            ?.writeText(window.location.href)
-            .then(() => showToast('✓ 已复制当前页面链接'))
-            .catch(() => {})
-        },
       },
       {
         id: 'music-toggle',
@@ -343,7 +371,7 @@ export const CommandPaletteWidget = () => {
         title: '音乐：播放 / 暂停',
         subtitle: '控制左下角悬浮音乐播放器',
         keywords: 'music play pause 音乐 播放 暂停',
-        icon: '♪',
+        icon: <IconMusic className="size-4" />,
         run: () => window.dispatchEvent(new CustomEvent('ayin:music-toggle')),
       },
       {
@@ -352,7 +380,7 @@ export const CommandPaletteWidget = () => {
         title: '音乐：切换下一首',
         subtitle: '切到歌单里的下一首轻音乐',
         keywords: 'music next 切歌 下一首',
-        icon: '⏭',
+        icon: <IconSkipNext className="size-4" />,
         run: () => window.dispatchEvent(new CustomEvent('ayin:music-next')),
       },
       {
@@ -361,7 +389,7 @@ export const CommandPaletteWidget = () => {
         title: '桌宠：切换「小跑冲刺」姿态',
         subtitle: '让猫耳桌宠元气冲刺跑起来',
         keywords: 'pet run 桌宠 小跑 奔跑',
-        icon: '⚡',
+        icon: <IconZap className="size-4" />,
         run: () =>
           window.dispatchEvent(
             new CustomEvent('ayin:pet-motion', { detail: 'run' }),
@@ -371,9 +399,9 @@ export const CommandPaletteWidget = () => {
         id: 'pet-sleep',
         group: '音乐与桌宠',
         title: '桌宠：切换「坐地休息」姿态',
-        subtitle: '让猫耳桌宠乖巧坐下打个盹 Zzz',
+        subtitle: '让猫耳桌宠乖巧坐下打个盹',
         keywords: 'pet sleep rest 桌宠 休息 睡觉',
-        icon: '💤',
+        icon: <IconPaw className="size-4" />,
         run: () =>
           window.dispatchEvent(
             new CustomEvent('ayin:pet-motion', { detail: 'sleep' }),
@@ -385,7 +413,7 @@ export const CommandPaletteWidget = () => {
         title: '桌宠：开关「跟随鼠标跑动」',
         subtitle: '让猫耳桌宠全屏追着你的光标玩',
         keywords: 'pet follow mouse 桌宠 跟随 鼠标',
-        icon: '◎',
+        icon: <IconTarget className="size-4" />,
         run: () => window.dispatchEvent(new CustomEvent('ayin:pet-follow')),
       },
       {
@@ -394,7 +422,7 @@ export const CommandPaletteWidget = () => {
         title: '桌宠：收起 / 唤出',
         subtitle: '在桌面角色与小圆球之间切换',
         keywords: 'pet hide show 桌宠 收起 隐藏 唤出',
-        icon: '◌',
+        icon: <IconEyeOff className="size-4" />,
         run: () =>
           window.dispatchEvent(new CustomEvent('ayin:pet-toggle-hide')),
       },
@@ -473,7 +501,7 @@ export const CommandPaletteWidget = () => {
         aria-label="打开快捷命令面板"
         className="fixed bottom-[4.35rem] left-4 z-40 inline-flex h-7 items-center gap-1.5 rounded-full border border-zinc-200/75 bg-white/75 px-2.5 text-[10.5px] font-medium text-zinc-500 shadow-sm backdrop-blur-md transition hover:border-accent/60 hover:bg-white hover:text-accent dark:border-zinc-700/75 dark:bg-zinc-900/75 dark:text-zinc-400 dark:hover:bg-zinc-900"
       >
-        <span className="text-accent">✦</span>
+        <IconSparkles className="size-3 text-accent" />
         <span className="hidden sm:inline">控制台</span>
         <kbd className="rounded bg-zinc-100/90 px-1 py-0.5 font-mono text-[9.5px] text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
           Ctrl+J
@@ -495,13 +523,13 @@ export const CommandPaletteWidget = () => {
           >
             {/* Search Header */}
             <div className="flex items-center gap-2.5 border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-              <span className="text-sm text-accent">✦</span>
+              <IconSparkles className="size-4 shrink-0 text-accent" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="输入指令或页面名称...（如：壁纸、深色、画廊、装备、桌宠）"
+                placeholder="输入指令或页面名称...（如：风格、白噪音、画廊、书影音）"
                 className="w-full bg-transparent text-sm text-zinc-800 outline-none placeholder:text-zinc-400 dark:text-zinc-100"
               />
               <kbd className="shrink-0 rounded border border-zinc-200 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400 dark:border-zinc-700">
@@ -546,7 +574,14 @@ export const CommandPaletteWidget = () => {
                                 : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:bg-zinc-800/70',
                             )}
                           >
-                            <span className="flex size-7 shrink-0 items-center justify-center rounded-lg border border-zinc-200/80 bg-white/90 text-xs dark:border-zinc-700 dark:bg-zinc-800">
+                            <span
+                              className={clsx(
+                                'flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs',
+                                isSelected
+                                  ? 'border-accent/35 bg-accent/10 text-accent'
+                                  : 'border-zinc-200/80 bg-white/90 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
+                              )}
+                            >
                               {item.icon}
                             </span>
                             <span className="min-w-0 flex-1">
