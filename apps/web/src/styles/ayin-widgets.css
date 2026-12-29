@@ -406,6 +406,95 @@ html[data-ayin-style='swiss'].dark .ayin-bento-card {
   border-color: rgba(244, 244, 245, 0.18);
 }
 
+/* 3) Sakura Floating-Dream ACG Theme (Sakurairo × Fuwari fusion) */
+html[data-ayin-style='sakura'] body {
+  background-color: #fff8fa;
+  background-image:
+    radial-gradient(640px circle at 12% 8%, rgba(244, 114, 182, 0.11), transparent 60%),
+    radial-gradient(560px circle at 88% 22%, rgba(57, 197, 187, 0.08), transparent 60%);
+  background-attachment: fixed;
+}
+
+html[data-ayin-style='sakura'][data-theme='dark'] body,
+html[data-ayin-style='sakura'].dark body {
+  background-color: #161117;
+  background-image:
+    radial-gradient(640px circle at 14% 10%, rgba(244, 114, 182, 0.14), transparent 60%),
+    radial-gradient(560px circle at 86% 24%, rgba(139, 92, 246, 0.1), transparent 60%);
+  background-attachment: fixed;
+}
+
+html[data-ayin-style='sakura'] .ayin-bento-card {
+  border-color: rgba(244, 114, 182, 0.24);
+  background-color: rgba(255, 250, 252, 0.86);
+}
+
+html[data-ayin-style='sakura'][data-theme='dark'] .ayin-bento-card,
+html[data-ayin-style='sakura'].dark .ayin-bento-card {
+  border-color: rgba(244, 114, 182, 0.2);
+  background-color: rgba(28, 20, 30, 0.82);
+}
+
+/* 4) Starlight Twilight ACG Theme (ShokaX × Mizuki fusion) */
+html[data-ayin-style='starlight'] body {
+  background-color: #f4f6ff;
+  background-image:
+    radial-gradient(700px circle at 18% 12%, rgba(99, 102, 241, 0.11), transparent 62%),
+    radial-gradient(580px circle at 84% 78%, rgba(56, 189, 248, 0.1), transparent 62%);
+  background-attachment: fixed;
+}
+
+html[data-ayin-style='starlight'][data-theme='dark'] body,
+html[data-ayin-style='starlight'].dark body {
+  background-color: #0b1020;
+  background-image:
+    radial-gradient(700px circle at 18% 12%, rgba(99, 102, 241, 0.18), transparent 62%),
+    radial-gradient(580px circle at 84% 78%, rgba(57, 197, 187, 0.12), transparent 62%);
+  background-attachment: fixed;
+}
+
+html[data-ayin-style='starlight'] .ayin-bento-card {
+  border-color: rgba(99, 102, 241, 0.22);
+  background-color: rgba(255, 255, 255, 0.82);
+}
+
+html[data-ayin-style='starlight'][data-theme='dark'] .ayin-bento-card,
+html[data-ayin-style='starlight'].dark .ayin-bento-card {
+  border-color: rgba(129, 140, 248, 0.22);
+  background-color: rgba(15, 23, 42, 0.82);
+}
+
+/* Fuwari 360-degree OKLCH Rainbow Hue Slider Track */
+.ayin-hue-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(
+    to right,
+    oklch(0.68 0.16 0),
+    oklch(0.68 0.16 60),
+    oklch(0.68 0.16 120),
+    oklch(0.68 0.16 180),
+    oklch(0.68 0.16 240),
+    oklch(0.68 0.16 300),
+    oklch(0.68 0.16 360)
+  );
+  outline: none;
+}
+
+.ayin-hue-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #ffffff;
+  border: 2.5px solid var(--color-accent, #33a6b8);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+  cursor: pointer;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ayin-eq-bar,
   .ayin-fade-up {
