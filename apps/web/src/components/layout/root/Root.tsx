@@ -7,6 +7,7 @@ import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlay
 import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidget'
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
 import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
+import { SharePosterWidget } from '~/components/widgets/ayin/SharePosterWidget'
 
 import { Content } from '../content/Content'
 import { Footer } from '../footer'
@@ -26,6 +27,7 @@ export const Root: Component = ({ children }) => (
       <CommandPaletteWidget />
       <FocusPomodoroWidget />
       <AmbientSoundWidget />
+      <SharePosterWidget />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
       <RootDataAttributeBinder />
