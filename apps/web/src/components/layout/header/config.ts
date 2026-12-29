@@ -19,11 +19,13 @@ import {
   IconArchive,
   IconAward,
   IconCloudRain,
+  IconFeather,
   IconFilm,
   IconImage,
   IconLayers,
   IconMail,
   IconPalette,
+  IconShare,
   IconShuffle,
   IconTimer,
 } from '~/components/widgets/ayin/AyinIcons'
@@ -132,6 +134,11 @@ export const headerMenuConfig: IHeaderMenu[] = [
         path: '/letter',
       },
       {
+        title: '墨迹留言',
+        icon: h(IconFeather),
+        path: '/guestbook',
+      },
+      {
         title: '成就徽章',
         icon: h(IconAward),
         path: '/achievements',
@@ -180,6 +187,12 @@ export const headerMenuConfig: IHeaderMenu[] = [
         icon: h(IconShuffle),
         path: '#action-random',
         do: () => dispatchEventSafe('ayin:random-wander'),
+      },
+      {
+        title: '分享海报',
+        icon: h(IconShare),
+        path: '#action-poster',
+        do: () => dispatchEventSafe('ayin:poster-open'),
       },
       {
         title: '友链',
