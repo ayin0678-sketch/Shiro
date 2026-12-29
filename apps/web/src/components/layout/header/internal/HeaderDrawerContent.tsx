@@ -13,6 +13,7 @@ import { useHeaderConfig } from './HeaderDataConfigureProvider'
 
 export const HeaderDrawerContent = () => {
   const { config } = useHeaderConfig()
+  const { dismiss } = useSheetContext()
   const t = useTranslations('common')
 
   const getTitle = useCallback(
@@ -41,7 +42,7 @@ export const HeaderDrawerContent = () => {
               ...reboundPreset,
               delay: index * 0.08,
             }}
-            key={href}
+            key={`${href}-${section.title}`}
           >
             <LinkInternal className="block" href={href}>
               <span className="flex items-center space-x-2 py-2 text-lg">
@@ -53,10 +54,28 @@ export const HeaderDrawerContent = () => {
             {section.subMenu && (
               <ul className="my-2 grid grid-cols-2 gap-2">
                 {section.subMenu.map((sub) => (
-                  <li key={sub.path}>
-                    <LinkInternal className="inline-block p-2" href={sub.path}>
-                      {getTitle(sub)}
-                    </LinkInternal>
+                  <li key={`${sub.path}-${sub.title}`}>
+                    {sub.path.startsWith('#') && sub.do ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          sub.do?.()
+                          dismiss()
+                        }}
+                        className="inline-flex items-center gap-1.5 p-2 text-left"
+                      >
+                        {sub.icon}
+                        <span>{getTitle(sub)}</span>
+                      </button>
+                    ) : (
+                      <LinkInternal
+                        className="inline-flex items-center gap-1.5 p-2"
+                        href={sub.path}
+                      >
+                        {sub.icon}
+                        <span>{getTitle(sub)}</span>
+                      </LinkInternal>
+                    )}
                   </li>
                 ))}
               </ul>
