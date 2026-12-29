@@ -20,9 +20,11 @@ import {
   IconMoon,
   IconSparkles,
 } from './AyinIcons'
+import { EssayTickerBar } from './EssayTickerBar'
 import { GitHubActivityCard } from './GitHubActivityCard'
 import { GlobeWeatherCard } from './GlobeWeatherCard'
 import { NowAndStackCard } from './NowAndStackCard'
+import { ScrambleText } from './ScrambleText'
 import { SpotlightCard } from './SpotlightCard'
 
 interface CalendarTodo {
@@ -395,12 +397,16 @@ export const MiniCalendarWidget = () => {
       className="ayin-fade-up mx-auto mt-14 w-full max-w-6xl space-y-6 px-4 lg:px-8"
       aria-label="空间仪表盘与日历"
     >
-      {/* Magazine Editorial Header 01 (spring_blogs SectionIntro fusion) */}
+      {/* Solitude-inspired Live Note Ticker Bar */}
+      <EssayTickerBar />
+
+      {/* Magazine Editorial Header 01 (spring_blogs SectionIntro + ScrambleText) */}
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-zinc-200/70 pb-3 dark:border-zinc-800/80">
         <div>
-          <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase">
-            01 / LIVING DASHBOARD
-          </span>
+          <ScrambleText
+            text="01 / LIVING DASHBOARD"
+            className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase"
+          />
           <h2 className="mt-0.5 text-base font-semibold tracking-tight text-zinc-800 dark:text-zinc-100">
             此时此刻 · 数字花园中枢
           </h2>
@@ -437,8 +443,8 @@ export const MiniCalendarWidget = () => {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-stretch">
         {/* LEFT COLUMN (7 cols) */}
         <div className="flex flex-col gap-5 lg:col-span-7">
-          {/* Top-Left Bento: Live Clock + Year Progress + Daily Quote */}
-          <SpotlightCard className="bg-gradient-to-br from-white/95 via-white/85 to-teal-50/40 p-6 dark:from-zinc-900/90 dark:via-zinc-900/80 dark:to-teal-950/20">
+          {/* Top-Left Bento: Live Clock + Year Progress + Daily Quote (with 1px Border Beam) */}
+          <SpotlightCard className="ayin-border-beam bg-gradient-to-br from-white/95 via-white/85 to-teal-50/40 p-6 dark:from-zinc-900/90 dark:via-zinc-900/80 dark:to-teal-950/20">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 text-xs font-medium text-zinc-700 dark:border-zinc-700/80 dark:bg-zinc-800/80 dark:text-zinc-200">
                 <span className="size-2 animate-pulse rounded-full bg-emerald-500" />
@@ -758,6 +764,18 @@ export const MiniCalendarWidget = () => {
                   >
                     成就馆
                   </Link>
+                  <Link
+                    href="/graph"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    星图
+                  </Link>
+                  <Link
+                    href="/tools"
+                    className="rounded-lg border border-zinc-200/80 px-2.5 py-1 text-[11px] text-zinc-600 transition hover:border-accent/50 hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+                  >
+                    工具箱
+                  </Link>
                   <a
                     href="https://api.ayin123.online/proxy/qaqdmin"
                     target="_blank"
@@ -927,9 +945,10 @@ export const MiniCalendarWidget = () => {
       {/* Magazine Editorial Divider 02 (Breaks visual monotony between Bento rows) */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         <div className="flex items-center gap-2.5">
-          <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase">
-            02 / PULSE & OPEN SOURCE
-          </span>
+          <ScrambleText
+            text="02 / PULSE & OPEN SOURCE"
+            className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase"
+          />
           <span className="hidden h-px w-10 bg-zinc-200 sm:inline-block dark:bg-zinc-800" />
           <span className="text-xs text-zinc-500 dark:text-zinc-400">
             坐标、昼夜节律与开源轨迹

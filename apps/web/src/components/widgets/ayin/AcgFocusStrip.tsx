@@ -3,6 +3,7 @@
 import { Link } from '~/i18n/navigation'
 
 import { IconFilm, IconImage, IconMail } from './AyinIcons'
+import { ScrambleText } from './ScrambleText'
 import { SpotlightCard } from './SpotlightCard'
 
 const SHOWCASE_CARDS = [
@@ -40,20 +41,23 @@ export const AcgFocusStrip = () => (
   <div className="space-y-4 pt-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <div className="flex items-center gap-2.5">
-        <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase">
-          03 / ACG EXHIBITION
-        </span>
+        <ScrambleText
+          text="03 / ACG EXHIBITION"
+          className="font-mono text-[10px] font-medium tracking-[0.2em] text-accent uppercase"
+        />
         <span className="hidden h-px w-10 bg-zinc-200 sm:inline-block dark:bg-zinc-800" />
         <span className="text-xs text-zinc-500 dark:text-zinc-400">
           聚焦橱窗 · 光影、番剧与时光胶囊
         </span>
       </div>
-      <Link
-        href="/footprints"
-        className="text-[11px] text-zinc-400 transition hover:text-accent"
-      >
-        探索山海足迹 ↗
-      </Link>
+      <div className="flex items-center gap-3 text-[11px] text-zinc-400">
+        <Link href="/graph" className="transition hover:text-accent">
+          星图全景 ↗
+        </Link>
+        <Link href="/tools" className="transition hover:text-accent">
+          随身工具 ↗
+        </Link>
+      </div>
     </div>
 
     <div className="grid grid-cols-1 gap-4 md:grid-cols-3">

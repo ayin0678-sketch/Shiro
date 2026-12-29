@@ -495,6 +495,53 @@ html[data-ayin-style='starlight'].dark .ayin-bento-card {
   cursor: pointer;
 }
 
+/* Magic UI-inspired 1px Accent Border Beam (pure CSS, zero JS overhead) */
+@property --ayin-beam-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.ayin-border-beam {
+  position: relative;
+}
+
+.ayin-border-beam::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ayin-beam-angle),
+    transparent 0deg,
+    transparent 295deg,
+    var(--color-accent, #33a6b8) 338deg,
+    transparent 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0.72;
+  animation: ayin-beam-spin 7.5s linear infinite;
+}
+
+@keyframes ayin-beam-spin {
+  to {
+    --ayin-beam-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ayin-border-beam::before {
+    animation: none;
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ayin-eq-bar,
   .ayin-fade-up {

@@ -131,6 +131,8 @@ export const CommandPaletteWidget = () => {
         '/guestbook',
         '/footprints',
         '/arcade',
+        '/graph',
+        '/tools',
         '/bookmarks',
         '/achievements',
         '/uses',
@@ -249,6 +251,24 @@ export const CommandPaletteWidget = () => {
         keywords: 'arcade game 2048 snake play 游戏 摸鱼 贪吃蛇',
         icon: <IconGamepad className="size-4" />,
         run: () => router.push('/arcade'),
+      },
+      {
+        id: 'nav-graph',
+        group: '页面导航',
+        title: '数字花园星图（Knowledge Graph）',
+        subtitle: '交互式物理弹簧星座导航 · 拖拽与点击跃迁',
+        keywords: 'graph obsidian quartz map 星图 图谱 关系 导航',
+        icon: <IconSparkles className="size-4" />,
+        run: () => router.push('/graph'),
+      },
+      {
+        id: 'nav-tools',
+        group: '页面导航',
+        title: '极简随身工具箱（Tools）',
+        subtitle: '零广告二维码、色彩换算、时间戳、JSON 与字数统计',
+        keywords: 'tools qr json timestamp color 工具 二维码 颜色 时间戳',
+        icon: <IconTerminal className="size-4" />,
+        run: () => router.push('/tools'),
       },
       {
         id: 'nav-achievements',
@@ -644,6 +664,30 @@ export const CommandPaletteWidget = () => {
   }, [open])
 
   const groups = ['页面导航', '视觉与主题', '音乐与桌宠'] as const
+  const trimmedQuery = query.trim()
+
+  const webEngines = [
+    {
+      name: 'GitHub',
+      url: (q: string) =>
+        `https://github.com/search?q=${encodeURIComponent(q)}`,
+    },
+    {
+      name: 'Bilibili',
+      url: (q: string) =>
+        `https://search.bilibili.com/all?keyword=${encodeURIComponent(q)}`,
+    },
+    {
+      name: 'Google',
+      url: (q: string) =>
+        `https://www.google.com/search?q=${encodeURIComponent(q)}`,
+    },
+    {
+      name: '必应',
+      url: (q: string) =>
+        `https://www.bing.com/search?q=${encodeURIComponent(q)}`,
+    },
+  ]
 
   return (
     <>
@@ -699,70 +743,102 @@ export const CommandPaletteWidget = () => {
 
             {/* Results */}
             <div className="max-h-[55vh] overflow-y-auto p-2">
-              {filtered.length === 0 ? (
+              {filtered.length === 0 && !trimmedQuery ? (
                 <div className="py-10 text-center text-xs text-zinc-400">
                   没有找到匹配的指令
                 </div>
               ) : (
-                groups.map((groupName) => {
-                  const groupItems = filtered.filter(
-                    (c) => c.group === groupName,
-                  )
-                  if (groupItems.length === 0) return null
-                  return (
-                    <div key={groupName} className="mb-2 last:mb-0">
-                      <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-zinc-400">
-                        {groupName}
+                <>
+                  {groups.map((groupName) => {
+                    const groupItems = filtered.filter(
+                      (c) => c.group === groupName,
+                    )
+                    if (groupItems.length === 0) return null
+                    return (
+                      <div key={groupName} className="mb-2 last:mb-0">
+                        <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-zinc-400">
+                          {groupName}
+                        </div>
+                        {groupItems.map((item) => {
+                          const globalIdx = filtered.indexOf(item)
+                          const isSelected = globalIdx === selectedIndex
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onMouseEnter={() => setSelectedIndex(globalIdx)}
+                              onClick={() => {
+                                item.run()
+                                setOpen(false)
+                                setQuery('')
+                              }}
+                              className={clsx(
+                                'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition',
+                                isSelected
+                                  ? 'bg-accent/12 text-accent'
+                                  : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:bg-zinc-800/70',
+                              )}
+                            >
+                              <span
+                                className={clsx(
+                                  'flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs',
+                                  isSelected
+                                    ? 'border-accent/35 bg-accent/10 text-accent'
+                                    : 'border-zinc-200/80 bg-white/90 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
+                                )}
+                              >
+                                {item.icon}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="block truncate text-xs font-medium">
+                                  {item.title}
+                                </span>
+                                <span className="block truncate text-[11px] opacity-65">
+                                  {item.subtitle}
+                                </span>
+                              </span>
+                              {isSelected && (
+                                <kbd className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">
+                                  ↵
+                                </kbd>
+                              )}
+                            </button>
+                          )
+                        })}
                       </div>
-                      {groupItems.map((item) => {
-                        const globalIdx = filtered.indexOf(item)
-                        const isSelected = globalIdx === selectedIndex
-                        return (
+                    )
+                  })}
+
+                  {/* imsyy/home-inspired Multi-Engine Web Quick Search */}
+                  {trimmedQuery && (
+                    <div className="mt-2 border-t border-zinc-100 pt-2 dark:border-zinc-800">
+                      <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-zinc-400">
+                        全网聚合快搜 · “{trimmedQuery}”
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 px-1.5 pt-1 sm:grid-cols-4">
+                        {webEngines.map((eng) => (
                           <button
-                            key={item.id}
+                            key={eng.name}
                             type="button"
-                            onMouseEnter={() => setSelectedIndex(globalIdx)}
                             onClick={() => {
-                              item.run()
+                              window.open(
+                                eng.url(trimmedQuery),
+                                '_blank',
+                                'noopener,noreferrer',
+                              )
                               setOpen(false)
                               setQuery('')
                             }}
-                            className={clsx(
-                              'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition',
-                              isSelected
-                                ? 'bg-accent/12 text-accent'
-                                : 'text-zinc-700 hover:bg-zinc-100/80 dark:text-zinc-200 dark:hover:bg-zinc-800/70',
-                            )}
+                            className="flex items-center justify-center gap-1 rounded-xl border border-zinc-200/80 bg-zinc-50/80 py-2 text-xs font-medium text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-800 dark:bg-zinc-800/50 dark:text-zinc-300"
                           >
-                            <span
-                              className={clsx(
-                                'flex size-7 shrink-0 items-center justify-center rounded-lg border text-xs',
-                                isSelected
-                                  ? 'border-accent/35 bg-accent/10 text-accent'
-                                  : 'border-zinc-200/80 bg-white/90 text-zinc-500 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-400',
-                              )}
-                            >
-                              {item.icon}
-                            </span>
-                            <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-medium">
-                                {item.title}
-                              </span>
-                              <span className="block truncate text-[11px] opacity-65">
-                                {item.subtitle}
-                              </span>
-                            </span>
-                            {isSelected && (
-                              <kbd className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 font-mono text-[10px] text-accent">
-                                ↵
-                              </kbd>
-                            )}
+                            <span>{eng.name}</span>
+                            <IconExternal className="size-3 opacity-60" />
                           </button>
-                        )
-                      })}
+                        ))}
+                      </div>
                     </div>
-                  )
-                })
+                  )}
+                </>
               )}
             </div>
 
