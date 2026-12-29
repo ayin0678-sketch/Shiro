@@ -9,6 +9,7 @@ import { usePathname, useRouter } from '~/i18n/navigation'
 
 import {
   IconAward,
+  IconBookmark,
   IconClock,
   IconCloudRain,
   IconContrast,
@@ -37,6 +38,7 @@ import {
   IconTextSize,
   IconTimer,
   IconType,
+  IconVolume,
   IconZap,
 } from './AyinIcons'
 
@@ -122,6 +124,7 @@ export const CommandPaletteWidget = () => {
         '/shelf',
         '/letter',
         '/guestbook',
+        '/bookmarks',
         '/achievements',
         '/uses',
         '/timeline',
@@ -133,11 +136,18 @@ export const CommandPaletteWidget = () => {
       router.push(target)
     }
 
+    const onToast = (e: Event) => {
+      const msg = String((e as CustomEvent).detail || '').trim()
+      if (msg) showToast(msg)
+    }
+
     window.addEventListener('ayin:style-cycle', onStyleCycle)
     window.addEventListener('ayin:random-wander', onRandomWander)
+    window.addEventListener('ayin:toast', onToast)
     return () => {
       window.removeEventListener('ayin:style-cycle', onStyleCycle)
       window.removeEventListener('ayin:random-wander', onRandomWander)
+      window.removeEventListener('ayin:toast', onToast)
     }
   }, [pathname, router])
 
@@ -214,6 +224,15 @@ export const CommandPaletteWidget = () => {
         keywords: 'achievements badges medals 成就 徽章 里程碑',
         icon: <IconAward className="size-4" />,
         run: () => router.push('/achievements'),
+      },
+      {
+        id: 'nav-bookmarks',
+        group: '页面导航',
+        title: '灵感书签库（Bookmarks）',
+        subtitle: '精选独立博客、设计工程参考与零成本云端导航',
+        keywords: 'bookmarks links tools 书签 导航 工具 收藏',
+        icon: <IconBookmark className="size-4" />,
+        run: () => router.push('/bookmarks'),
       },
       {
         id: 'nav-uses',
@@ -385,6 +404,15 @@ export const CommandPaletteWidget = () => {
         keywords: 'ambient rain noise sound 白噪音 雨声 助眠 专注',
         icon: <IconCloudRain className="size-4" />,
         run: () => window.dispatchEvent(new CustomEvent('ayin:ambient-toggle')),
+      },
+      {
+        id: 'tactile-sound',
+        group: '音乐与桌宠',
+        title: '交互触感：开关「有机微音效」',
+        subtitle: '纯 Web Audio 合成轻盈按键微响（默认关闭，随时开关）',
+        keywords: 'sound click tactile audio 音效 触感 点击 声音',
+        icon: <IconVolume className="size-4" />,
+        run: () => window.dispatchEvent(new CustomEvent('ayin:sound-toggle')),
       },
       {
         id: 'music-toggle',

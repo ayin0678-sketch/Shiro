@@ -3,6 +3,8 @@
 import clsx from 'clsx'
 import { useEffect, useMemo, useState } from 'react'
 
+import { Link } from '~/i18n/navigation'
+
 import { IconActivity, IconServer } from './AyinIcons'
 import { SpotlightCard } from './SpotlightCard'
 
@@ -235,9 +237,12 @@ export const GitHubActivityCard = () => {
             <span>Cloudflare R2 图床 · 全天候运行</span>
           </span>
         </div>
-        <span className="font-mono text-[10px] tracking-wide uppercase">
-          Zero-Cost Edge Architecture
-        </span>
+        <Link
+          href="/uses#changelog"
+          className="font-mono text-[10px] tracking-wide uppercase transition hover:text-accent"
+        >
+          v2.4 · Zero-Cost Edge Architecture ↗
+        </Link>
       </div>
     </SpotlightCard>
   )

@@ -389,3 +389,25 @@ export const IconFeather = (props: IconProps) => (
     <line x1="17.5" y1="15" x2="9" y2="15" />
   </svg>
 )
+
+export const IconBookmark = (props: IconProps) => (
+  <svg {...baseProps} {...props}>
+    <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+  </svg>
+)
+
+export const IconVolume = (props: IconProps) => (
+  <svg {...baseProps} {...props}>
+    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+    <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+    <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+  </svg>
+)
+
+export const IconGitCommit = (props: IconProps) => (
+  <svg {...baseProps} {...props}>
+    <circle cx="12" cy="12" r="3" />
+    <line x1="3" y1="12" x2="9" y2="12" />
+    <line x1="15" y1="12" x2="21" y2="12" />
+  </svg>
+)
