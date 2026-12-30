@@ -4,6 +4,8 @@ import clsx from 'clsx'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { IconDisc } from './AyinIcons'
+
 export interface MusicTrack {
   id: string
   title: string
@@ -227,10 +229,12 @@ export const FloatingMusicPlayer = () => {
   const [errorMsg, setErrorMsg] = useState('')
   const [searchTerm, setSearchTerm] = useState('')
 
-  // Lyrics state
+  // Lyrics & Fullscreen Vinyl Studio state
   const [lyrics, setLyrics] = useState<LyricLine[]>([])
   const [showLyrics, setShowLyrics] = useState(true)
   const [desktopLyrics, setDesktopLyrics] = useState(false)
+  const [vinylOpen, setVinylOpen] = useState(false)
+  const activeLyricRef = useRef<HTMLButtonElement | null>(null)
 
   // Import panel state
   const [importMode, setImportMode] = useState<'none' | 'playlist' | 'url'>(
@@ -260,15 +264,26 @@ export const FloatingMusicPlayer = () => {
       )
   }, [allTracks, searchTerm])
 
-  const currentLyricLine = useMemo(() => {
-    if (!lyrics.length) return ''
-    let active = ''
+  const activeLyricIndex = useMemo(() => {
+    if (!lyrics.length) return -1
+    let idx = -1
     for (let i = 0; i < lyrics.length; i += 1) {
-      if (lyrics[i].time <= currentTime + 0.2) active = lyrics[i].text
+      if (lyrics[i].time <= currentTime + 0.25) idx = i
       else break
     }
-    return active
+    return idx
   }, [lyrics, currentTime])
+
+  const currentLyricLine =
+    activeLyricIndex >= 0 ? lyrics[activeLyricIndex]?.text || '' : ''
+
+  useEffect(() => {
+    if (!vinylOpen || activeLyricIndex < 0) return
+    activeLyricRef.current?.scrollIntoView({
+      behavior: 'smooth',
+      block: 'center',
+    })
+  }, [vinylOpen, activeLyricIndex])
 
   const loadPresetSource = async (
     presetId: string,
@@ -364,13 +379,41 @@ export const FloatingMusicPlayer = () => {
   useEffect(() => {
     const onToggle = () => actionsRef.current.togglePlay()
     const onNext = () => actionsRef.current.playNext()
+    const onVinylOpen = () => setVinylOpen((v) => !v)
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (vinylOpen && e.key === 'Escape') {
+        e.preventDefault()
+        setVinylOpen(false)
+        return
+      }
+      const target = e.target as HTMLElement | null
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      if (
+        !isInput &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'v'
+      ) {
+        e.preventDefault()
+        setVinylOpen((v) => !v)
+      }
+    }
     window.addEventListener('ayin:music-toggle', onToggle)
     window.addEventListener('ayin:music-next', onNext)
+    window.addEventListener('ayin:vinyl-open', onVinylOpen)
+    window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('ayin:music-toggle', onToggle)
       window.removeEventListener('ayin:music-next', onNext)
+      window.removeEventListener('ayin:vinyl-open', onVinylOpen)
+      window.removeEventListener('keydown', onKeyDown)
     }
-  }, [])
+  }, [vinylOpen])
 
   const playAt = async (index: number) => {
     const audio = audioRef.current
@@ -566,6 +609,18 @@ export const FloatingMusicPlayer = () => {
               </span>
             </div>
             <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false)
+                  setVinylOpen(true)
+                }}
+                title="进入黑胶沉浸听歌室 (V)"
+                className="inline-flex items-center gap-1 rounded-md bg-zinc-100 px-1.5 py-0.5 text-[10px] font-medium text-zinc-600 transition hover:bg-accent/15 hover:text-accent dark:bg-zinc-800 dark:text-zinc-300"
+              >
+                <IconDisc className="size-3" />
+                <span>黑胶</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setShowLyrics((v) => !v)}
@@ -933,6 +988,15 @@ export const FloatingMusicPlayer = () => {
             </button>
             <button
               type="button"
+              onClick={() => setVinylOpen(true)}
+              title="进入黑胶沉浸听歌室 (V)"
+              aria-label="进入黑胶沉浸听歌室"
+              className="flex size-6 items-center justify-center rounded-full text-zinc-400 transition hover:bg-accent/15 hover:text-accent"
+            >
+              <IconDisc className="size-3.5" />
+            </button>
+            <button
+              type="button"
               onClick={() => setDesktopLyrics((v) => !v)}
               title={desktopLyrics ? '关闭底部桌面悬浮歌词' : '开启底部桌面悬浮歌词'}
               aria-label="切换桌面悬浮歌词"
@@ -961,13 +1025,279 @@ export const FloatingMusicPlayer = () => {
         </div>
       )}
       {/* NetEase-style Centered Floating Desktop Lyric Bar */}
-      {desktopLyrics && isPlaying && currentLyricLine && (
+      {desktopLyrics && !vinylOpen && isPlaying && currentLyricLine && (
         <div
           aria-live="polite"
           className="pointer-events-none fixed bottom-5 left-1/2 z-30 hidden max-w-[min(560px,52vw)] -translate-x-1/2 items-center gap-2 rounded-full border border-zinc-200/75 bg-white/82 px-4 py-1.5 text-xs font-medium text-zinc-700 shadow-lg backdrop-blur-md md:inline-flex dark:border-zinc-700/75 dark:bg-zinc-900/84 dark:text-zinc-100"
         >
           <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" />
           <span className="truncate">{currentLyricLine}</span>
+        </div>
+      )}
+
+      {/* SPlayer × Apple Music Fullscreen Vinyl Record & Multi-Line Lyrics Studio (V) */}
+      {vinylOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="黑胶沉浸听歌室"
+          className="fixed inset-0 z-[92] flex flex-col overflow-hidden bg-[#09090b] text-zinc-100"
+        >
+          {/* Blurred Ambient Album Cover Backdrop */}
+          <img
+            src={currentTrack?.cover || '/wallpapers/thumb-1.jpg'}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 size-full scale-125 object-cover opacity-35 blur-3xl transition-all duration-700"
+          />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-black/75 via-zinc-950/65 to-black/85" />
+
+          {/* Studio Header */}
+          <div className="relative z-10 flex items-center justify-between border-b border-white/10 px-6 py-4">
+            <div className="flex items-center gap-2.5">
+              <IconDisc className="size-4 text-accent" />
+              <span className="font-mono text-[11px] font-semibold tracking-widest text-white/85 uppercase">
+                Vinyl Studio · 黑胶沉浸听歌室
+              </span>
+              <span className="hidden rounded-full border border-white/15 bg-white/8 px-2.5 py-0.5 text-[10px] text-white/65 sm:inline-block">
+                {SOURCE_PRESETS.find((p) => p.id === activeSourceId)?.label ||
+                  '自定义歌单'}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <span className="hidden font-mono text-[10.5px] text-white/45 sm:inline">
+                点击歌词可跳转进度 · V / ESC 退出
+              </span>
+              <button
+                type="button"
+                onClick={() => setVinylOpen(false)}
+                aria-label="退出黑胶听歌室"
+                className="flex size-8 items-center justify-center rounded-full border border-white/15 bg-white/10 text-base text-white/80 transition hover:bg-white/20 hover:text-white"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+
+          {/* Main 2-Column Studio Body */}
+          <div className="relative z-10 mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 items-center gap-8 overflow-y-auto px-6 py-6 lg:grid-cols-12 lg:gap-12">
+            {/* Left: Spinning Vinyl Disc + Pivoting Tonearm + Controls */}
+            <div className="flex flex-col items-center lg:col-span-5">
+              <div className="relative mb-7 flex items-center justify-center pt-5">
+                {/* Pivoting Metallic Tonearm */}
+                <div
+                  aria-hidden="true"
+                  className={clsx(
+                    'pointer-events-none absolute -top-1 right-6 z-20 h-28 w-1.5 origin-top rounded-full bg-gradient-to-b from-zinc-200 via-zinc-400 to-zinc-500 shadow-lg transition-transform duration-700 ease-out',
+                    isPlaying ? 'rotate-[22deg]' : '-rotate-[10deg]',
+                  )}
+                >
+                  <span className="absolute -top-2 -left-2 size-5 rounded-full border-2 border-zinc-400 bg-zinc-800 shadow" />
+                  <span className="absolute -bottom-1 -left-1 h-4 w-3.5 rounded-sm bg-zinc-200 shadow" />
+                </div>
+
+                {/* Glossy Vinyl Disc */}
+                <div
+                  style={{
+                    backgroundImage:
+                      'repeating-radial-gradient(circle at center, #18181b 0px, #18181b 2px, #27272a 3px, #111113 4px)',
+                    animationPlayState: isPlaying ? 'running' : 'paused',
+                  }}
+                  className="relative flex size-56 animate-[spin_16s_linear_infinite] items-center justify-center rounded-full border-4 border-white/10 shadow-[0_24px_70px_rgba(0,0,0,0.7)] sm:size-64"
+                >
+                  <div className="relative size-28 overflow-hidden rounded-full border-4 border-zinc-900 shadow-inner sm:size-32">
+                    <img
+                      src={currentTrack?.cover || '/wallpapers/thumb-1.jpg'}
+                      alt={currentTrack?.title || '专辑封面'}
+                      className="size-full object-cover"
+                    />
+                    <span className="absolute top-1/2 left-1/2 size-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white/40 bg-zinc-950" />
+                  </div>
+                </div>
+              </div>
+
+              {/* Track Title & Artist */}
+              <div className="w-full max-w-sm text-center">
+                <div className="flex items-center justify-center gap-2">
+                  <h2 className="truncate text-xl font-bold tracking-tight text-white">
+                    {currentTrack?.title || '加载歌单中...'}
+                  </h2>
+                  {currentTrack && (
+                    <button
+                      type="button"
+                      onClick={() => toggleFavorite(currentTrack.id)}
+                      aria-label="收藏歌曲"
+                      className={clsx(
+                        'shrink-0 text-base transition',
+                        favorites.includes(currentTrack.id)
+                          ? 'text-rose-400'
+                          : 'text-white/35 hover:text-rose-300',
+                      )}
+                    >
+                      {favorites.includes(currentTrack.id) ? '♥' : '♡'}
+                    </button>
+                  )}
+                </div>
+                <p className="mt-1 truncate text-xs text-white/60">
+                  {currentTrack?.artist || '多音源音乐台'}
+                </p>
+
+                {/* Scrubber */}
+                <div className="mt-5 flex items-center gap-2.5 font-mono text-[11px] text-white/50 tabular-nums">
+                  <span>
+                    {currentTrack?.isLive ? 'LIVE' : formatTime(currentTime)}
+                  </span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={1000}
+                    value={seekValue}
+                    disabled={currentTrack?.isLive}
+                    onChange={(e) => handleSeek(Number(e.target.value))}
+                    aria-label="播放进度"
+                    className="h-1 flex-1 cursor-pointer accent-accent disabled:opacity-40"
+                  />
+                  <span>
+                    {currentTrack?.isLive ? '∞' : formatTime(duration)}
+                  </span>
+                </div>
+
+                {/* Transport Controls */}
+                <div className="mt-5 flex items-center justify-center gap-5">
+                  <button
+                    type="button"
+                    onClick={cycleMode}
+                    className="rounded-full border border-white/15 px-2.5 py-1 text-[11px] text-white/70 transition hover:border-accent hover:text-white"
+                  >
+                    {playMode === 'list'
+                      ? '循环'
+                      : playMode === 'single'
+                        ? '单曲'
+                        : '随机'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={playPrev}
+                    aria-label="上一首"
+                    className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/8 text-white transition hover:bg-white/18"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-4 fill-current">
+                      <path d="M6 6h2v12H6zm3.5 6 8.5 6V6z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={togglePlay}
+                    aria-label={isPlaying ? '暂停' : '播放'}
+                    className="flex size-14 items-center justify-center rounded-full bg-accent text-white shadow-[0_0_28px_color-mix(in_srgb,var(--color-accent)_55%,transparent)] transition hover:scale-105"
+                  >
+                    {isPlaying ? (
+                      <svg viewBox="0 0 24 24" className="size-6 fill-current">
+                        <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+                      </svg>
+                    ) : (
+                      <svg viewBox="0 0 24 24" className="size-6 fill-current">
+                        <path d="M8 5v14l11-7z" />
+                      </svg>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      errorSkipCountRef.current = 0
+                      playNext(true)
+                    }}
+                    aria-label="下一首"
+                    className="flex size-10 items-center justify-center rounded-full border border-white/15 bg-white/8 text-white transition hover:bg-white/18"
+                  >
+                    <svg viewBox="0 0 24 24" className="size-4 fill-current">
+                      <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDesktopLyrics((v) => !v)}
+                    className={clsx(
+                      'rounded-full border px-2.5 py-1 text-[11px] transition',
+                      desktopLyrics
+                        ? 'border-accent bg-accent/20 text-accent'
+                        : 'border-white/15 text-white/70 hover:text-white',
+                    )}
+                  >
+                    桌词
+                  </button>
+                </div>
+
+                {/* Quick Source Presets */}
+                <div className="mt-6 flex flex-wrap justify-center gap-1.5">
+                  {SOURCE_PRESETS.map((preset) => (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => void loadPresetSource(preset.id)}
+                      className={clsx(
+                        'rounded-full border px-2.5 py-1 text-[10.5px] transition',
+                        activeSourceId === preset.id
+                          ? 'border-accent bg-accent text-white'
+                          : 'border-white/12 bg-white/5 text-white/60 hover:border-white/30 hover:text-white',
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Synchronized Multi-Line Click-to-Seek Lyrics */}
+            <div className="flex h-full flex-col justify-center lg:col-span-7">
+              <div className="max-h-[44vh] space-y-3 overflow-y-auto px-3 py-8 text-center lg:max-h-[64vh] lg:px-6 lg:text-left">
+                {lyrics.length > 0 ? (
+                  lyrics.map((line, idx) => {
+                    const isActive = idx === activeLyricIndex
+                    return (
+                      <button
+                        key={`${line.time}-${idx}`}
+                        ref={isActive ? activeLyricRef : null}
+                        type="button"
+                        onClick={() => {
+                          const audio = audioRef.current
+                          if (!audio || currentTrack?.isLive) return
+                          audio.currentTime = line.time
+                          setCurrentTime(line.time)
+                          if (audio.paused) void playAt(currentIndex)
+                        }}
+                        className={clsx(
+                          'block w-full rounded-xl px-3 py-1.5 text-center leading-relaxed transition-all duration-300 lg:text-left',
+                          isActive
+                            ? 'scale-[1.01] bg-white/8 text-lg font-semibold text-white shadow-sm sm:text-xl'
+                            : 'text-sm text-white/40 hover:bg-white/5 hover:text-white/80 sm:text-base',
+                        )}
+                      >
+                        {isActive && (
+                          <span className="mr-2 inline-block size-2 rounded-full bg-accent align-middle" />
+                        )}
+                        <span>{line.text}</span>
+                      </button>
+                    )
+                  })
+                ) : (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/5 px-6 py-14 text-center">
+                    <IconDisc className="mb-3 size-8 text-accent/80" />
+                    <p className="text-sm font-medium text-white/80">
+                      {currentTrack?.isLive
+                        ? '正在收听 24 小时全球实时电台'
+                        : '当前曲目暂无滚动歌词 · 静心聆听即可'}
+                    </p>
+                    <p className="mt-1.5 text-xs text-white/45">
+                      点击左侧歌单标签切换网易云 / QQ 音乐即可自动同步多行 LRC 歌词
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
         </div>
       )}
     </div>

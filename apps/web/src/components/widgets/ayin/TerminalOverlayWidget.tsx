@@ -27,6 +27,7 @@ const ROUTES: Record<string, string> = {
   arcade: '/arcade',
   graph: '/graph',
   tools: '/tools',
+  radar: '/radar',
   bookmarks: '/bookmarks',
   achievements: '/achievements',
   uses: '/uses',
@@ -48,7 +49,7 @@ const WELCOME_LINES: TerminalLine[] = [
   {
     id: 'w1',
     kind: 'accent',
-    text: 'ayin@digital-garden v2.6 — Zero-Cost Edge Shell',
+    text: 'ayin@digital-garden v3.2 — Zero-Cost Edge Shell',
   },
   {
     id: 'w2',
@@ -72,7 +73,7 @@ export const TerminalOverlayWidget = () => {
     try {
       // eslint-disable-next-line no-console
       console.log(
-        '%c ayin123.online %c Shiro × Mix Space · Zero-Cost Digital Garden v2.6 ',
+        '%c ayin123.online %c Shiro × Mix Space · Zero-Cost Digital Garden v3.2 ',
         'background:#33a6b8;color:#fff;padding:3px 8px;border-radius:4px 0 0 4px;font-weight:700;',
         'background:#18181b;color:#e4e4e7;padding:3px 8px;border-radius:0 4px 4px 0;',
       )
@@ -151,7 +152,7 @@ export const TerminalOverlayWidget = () => {
           { kind: 'out', text: '  accent <color>       切换主题色 (miku | sakura | violet | amber | emerald)' },
           { kind: 'out', text: '  music [play|next]    控制左下角多音源播放器' },
           { kind: 'out', text: '  pet [run|sleep|follow] 控制猫耳桌宠姿态' },
-          { kind: 'out', text: '  zen | standby | poster 禅模式 / 翻页时钟屏保 / 分享海报' },
+          { kind: 'out', text: '  zen | standby | vinyl  禅模式 / 翻页时钟 / 黑胶听歌室' },
           { kind: 'out', text: '  clear | exit         清屏 / 关闭终端' },
         )
         break
@@ -178,7 +179,7 @@ export const TerminalOverlayWidget = () => {
       case 'ls':
         out.push({
           kind: 'out',
-          text: 'home/  posts/  notes/  now/  gallery/  shelf/  letter/  guestbook/  footprints/  arcade/  graph/  tools/  bookmarks/  achievements/  uses/  timeline/  friends/',
+          text: 'home/  posts/  notes/  now/  gallery/  shelf/  letter/  guestbook/  footprints/  arcade/  graph/  tools/  radar/  bookmarks/  achievements/  uses/  timeline/  friends/',
         })
         break
 
@@ -261,6 +262,11 @@ export const TerminalOverlayWidget = () => {
       case 'standby':
       case 'clock':
         window.dispatchEvent(new CustomEvent('ayin:standby-toggle'))
+        setOpen(false)
+        return
+
+      case 'vinyl':
+        window.dispatchEvent(new CustomEvent('ayin:vinyl-open'))
         setOpen(false)
         return
 
