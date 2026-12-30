@@ -9,8 +9,9 @@ import { Link } from '~/i18n/navigation'
 import { IconCopy, IconTerminal } from './AyinIcons'
 import { DecisionWheelTool } from './DecisionWheelTool'
 import { SpotlightCard } from './SpotlightCard'
+import { WallpaperStudioTool } from './WallpaperStudioTool'
 
-type ToolTab = 'qr' | 'color' | 'time' | 'json' | 'count' | 'wheel'
+type ToolTab = 'qr' | 'color' | 'time' | 'json' | 'count' | 'wheel' | 'wallpaper'
 
 function hexToRgbHsl(hexRaw: string) {
   const clean = hexRaw.replace('#', '').trim()
@@ -110,6 +111,7 @@ export const UtilityToolsClient = () => {
     { id: 'json', label: 'JSON 格式化' },
     { id: 'count', label: '字数与阅读时长' },
     { id: 'wheel', label: '决策转盘' },
+    { id: 'wallpaper', label: '壁纸工坊' },
   ]
 
   return (
@@ -363,6 +365,7 @@ export const UtilityToolsClient = () => {
         )}
 
         {tab === 'wheel' && <DecisionWheelTool />}
+        {tab === 'wallpaper' && <WallpaperStudioTool />}
       </SpotlightCard>
 
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">

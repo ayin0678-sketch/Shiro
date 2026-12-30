@@ -65,7 +65,7 @@ export const WallpaperHeroBackground = () => {
         setActiveIndex(saved)
       }
       const savedCustom = localStorage.getItem(CUSTOM_WP_KEY)
-      if (savedCustom && /^https?:\/\//i.test(savedCustom)) {
+      if (savedCustom && /^(https?:\/\/|data:image\/)/i.test(savedCustom)) {
         setCustomUrl(savedCustom)
       }
       const savedEnabled = localStorage.getItem(ENABLED_KEY)
@@ -137,7 +137,7 @@ export const WallpaperHeroBackground = () => {
     }
     const onCustom = (e: Event) => {
       const url = String((e as CustomEvent).detail || '').trim()
-      if (!/^https?:\/\//i.test(url)) return
+      if (!/^(https?:\/\/|data:image\/)/i.test(url)) return
       setCustomUrl(url)
       setEnabled(true)
       try {

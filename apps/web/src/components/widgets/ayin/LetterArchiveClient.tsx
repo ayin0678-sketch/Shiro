@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 
 import { Link } from '~/i18n/navigation'
 
+import { AnniversaryCardsSection } from './AnniversaryCardsSection'
 import { IconLock, IconMail } from './AyinIcons'
 
 interface TimeLetter {
@@ -472,6 +473,9 @@ export const LetterArchiveClient = () => {
           </div>
         </div>
       )}
+
+      {/* Milestone Anniversaries & Countdowns */}
+      <AnniversaryCardsSection />
 
       {/* Footer Nav */}
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
