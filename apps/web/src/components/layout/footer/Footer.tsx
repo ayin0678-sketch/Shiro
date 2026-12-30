@@ -1,4 +1,5 @@
 import { ThemeSwitcher } from '~/components/ui/theme-switcher'
+import { FooterPeekerWidget } from '~/components/widgets/ayin/FooterPeekerWidget'
 
 import { FooterInfo } from './FooterInfo'
 import { LocaleSwitcher } from './LocaleSwitcher'
@@ -8,6 +9,7 @@ export const Footer = () => (
     data-hide-print
     className="relative z-[1] mt-32 border-t bg-[var(--footer-bg)] py-6 text-base-content/80"
   >
+    <FooterPeekerWidget />
     <div className="px-4 sm:px-8">
       <div className="relative mx-auto max-w-7xl lg:px-8">
         <FooterInfo />

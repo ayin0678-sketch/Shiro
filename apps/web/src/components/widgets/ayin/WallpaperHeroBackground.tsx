@@ -4,6 +4,8 @@ import clsx from 'clsx'
 import type { CSSProperties } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
+import { HeroPaperPlane } from './HeroPaperPlane'
+
 export interface WallpaperSlide {
   src: string
   thumb: string
@@ -229,6 +231,9 @@ export const WallpaperHeroBackground = () => {
               />
             ))}
           </div>
+
+          {/* Interactive Catchable Origami Paper Plane */}
+          <HeroPaperPlane />
 
           {/* 3-layer flowing SVG wave blending into Shiro's root background */}
           <div

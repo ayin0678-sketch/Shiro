@@ -581,3 +581,25 @@ html[data-ayin-zen='true'] .prose {
 ::view-transition-new(root) {
   z-index: 9999;
 }
+
+/* Makicat-inspired Catchable Hero Origami Paper Plane Glide */
+@keyframes ayin-plane-glide {
+  0% {
+    transform: translate3d(-4vw, 24px, 0) rotate(-10deg);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.95;
+  }
+  50% {
+    transform: translate3d(52vw, -22px, 0) rotate(-4deg);
+    opacity: 0.95;
+  }
+  92% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate3d(108vw, -48px, 0) rotate(-12deg);
+    opacity: 0;
+  }
+}

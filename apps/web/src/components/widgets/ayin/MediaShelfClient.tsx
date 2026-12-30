@@ -13,6 +13,7 @@ import {
   IconSparkles,
   IconTv,
 } from './AyinIcons'
+import { GameZoneCard } from './GameZoneCard'
 import { SpotlightCard } from './SpotlightCard'
 
 type MediaKind = 'anime' | 'movie' | 'book'
@@ -281,6 +282,9 @@ export const MediaShelfClient = () => {
           </button>
         </div>
       </header>
+
+      {/* Game Reset Countdown & Editable UID Cards */}
+      <GameZoneCard />
 
       {/* Filter Bar */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">

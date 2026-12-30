@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.4',
+    date: '2026.12.30',
+    title: '融合 makicat-blog × spring_blogs：折纸飞机、翻页画册五色板、游戏 UID、3D 翻转名片与页脚探头',
+    desc: '首页新增可点击接住的折纸飞机彩蛋与 23:00–05:00 深夜关怀徽章；/gallery 上线网格/拍立得/实体双页翻页画册三视图与灯箱实时五色板取色；/shelf 新增二游 04:00 日常/周本倒计时与一键复制游戏 UID 名片；/uses 3D 全息名片升级正反 180° 翻转；滚至页脚底端触发猫耳桌宠边缘探头彩蛋。',
+  },
+  {
     version: 'v3.3',
     date: '2026.12.30',
     title: '明暗圆形涟漪转场、黑胶 36 段音频频谱、场景感知桌宠与 IndieWeb 88×31 徽章墙',
@@ -298,7 +304,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.3
+            v1.0 → v3.4
           </span>
         </div>
 

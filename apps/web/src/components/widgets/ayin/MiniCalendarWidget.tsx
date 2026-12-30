@@ -460,13 +460,21 @@ export const MiniCalendarWidget = () => {
             </div>
 
             <div className="mt-5 flex flex-wrap items-end justify-between gap-4">
-              <div className="font-mono text-4xl font-semibold tracking-tight text-zinc-900 tabular-nums sm:text-5xl dark:text-zinc-50">
-                <span>{hh}</span>
-                <span className="mx-0.5 opacity-45">:</span>
-                <span>{mm}</span>
-                <span className="ml-1.5 text-xl font-normal text-zinc-400 dark:text-zinc-500">
-                  {ss}
-                </span>
+              <div className="flex flex-wrap items-baseline gap-2.5">
+                <div className="font-mono text-4xl font-semibold tracking-tight text-zinc-900 tabular-nums sm:text-5xl dark:text-zinc-50">
+                  <span>{hh}</span>
+                  <span className="mx-0.5 opacity-45">:</span>
+                  <span>{mm}</span>
+                  <span className="ml-1.5 text-xl font-normal text-zinc-400 dark:text-zinc-500">
+                    {ss}
+                  </span>
+                </div>
+                {now && (now.getHours() >= 23 || now.getHours() < 5) && (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/35 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-600 dark:text-indigo-300">
+                    <IconMoon className="size-3" />
+                    <span>夜深啦 · 早点休息</span>
+                  </span>
+                )}
               </div>
 
               <div className="text-right">
