@@ -36,6 +36,7 @@ const SHORTCUTS: { keys: string[]; label: string }[] = [
   { keys: ['N'], label: '滑出灵感草稿纸' },
   { keys: ['F'], label: '进入全屏翻页时钟屏保' },
   { keys: ['V'], label: '进入黑胶沉浸听歌室' },
+  { keys: ['D'], label: '明暗主题涟漪切换' },
   { keys: ['G', 'T'], label: '平滑回到页面顶部' },
   { keys: ['?'], label: '查看本快捷键总览' },
   { keys: ['Shift', '右键'], label: '调用浏览器原生菜单' },
