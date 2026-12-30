@@ -3,7 +3,23 @@
 import clsx from 'clsx'
 import { useEffect, useState } from 'react'
 
-import { IconCopy, IconDownload, IconNotepad, IconTrash } from './AyinIcons'
+import {
+  IconBookmark,
+  IconCopy,
+  IconDownload,
+  IconExternal,
+  IconNotepad,
+  IconTrash,
+} from './AyinIcons'
+import { CLIPBOOK_STORAGE_KEY } from './SelectionQuoteWidget'
+
+interface ClipEntry {
+  id: string
+  text: string
+  title: string
+  url: string
+  date: string
+}
 
 interface DraftNote {
   id: string
@@ -25,10 +41,21 @@ const DEFAULT_DRAFTS: DraftNote[] = [
 
 export const ScratchpadWidget = () => {
   const [open, setOpen] = useState(false)
+  const [panelTab, setPanelTab] = useState<'drafts' | 'clips'>('drafts')
   const [drafts, setDrafts] = useState<DraftNote[]>(DEFAULT_DRAFTS)
   const [activeId, setActiveId] = useState<string>(DEFAULT_DRAFTS[0].id)
+  const [clips, setClips] = useState<ClipEntry[]>([])
 
   useEffect(() => {
+    const loadClips = () => {
+      try {
+        const savedClips = JSON.parse(
+          localStorage.getItem(CLIPBOOK_STORAGE_KEY) || '[]',
+        )
+        if (Array.isArray(savedClips)) setClips(savedClips)
+      } catch {}
+    }
+    loadClips()
     try {
       const saved = localStorage.getItem(STORAGE_KEY)
       if (saved) {
@@ -39,6 +66,8 @@ export const ScratchpadWidget = () => {
         }
       }
     } catch {}
+    window.addEventListener('ayin:clipbook-updated', loadClips)
+    return () => window.removeEventListener('ayin:clipbook-updated', loadClips)
   }, [])
 
   useEffect(() => {
@@ -132,6 +161,29 @@ export const ScratchpadWidget = () => {
     URL.revokeObjectURL(url)
   }
 
+  const exportClipsMarkdown = () => {
+    const md = clips
+      .map((c) => `> ${c.text}\n>\n> —— ${c.title} (${c.date}) ${c.url}\n`)
+      .join('\n')
+    const blob = new Blob([`# ayin 的阅读金句剪报本\n\n${md}`], {
+      type: 'text/markdown;charset=utf-8',
+    })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'ayin-clipbook.md'
+    link.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const removeClip = (id: string) => {
+    const next = clips.filter((c) => c.id !== id)
+    setClips(next)
+    try {
+      localStorage.setItem(CLIPBOOK_STORAGE_KEY, JSON.stringify(next))
+    } catch {}
+  }
+
   if (!open || !activeDraft) return null
 
   const charCount = activeDraft.content.replace(/\s/g, '').length
@@ -144,21 +196,44 @@ export const ScratchpadWidget = () => {
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-zinc-100 px-4 py-3 dark:border-zinc-800">
-        <div className="flex items-center gap-2 text-xs font-semibold text-zinc-800 dark:text-zinc-100">
-          <IconNotepad className="size-4 text-accent" />
-          <span>灵感草稿纸</span>
-          <span className="font-mono text-[10px] font-normal text-zinc-400">
-            (N)
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1 rounded-lg border border-zinc-200/80 p-0.5 text-[11px] dark:border-zinc-800">
           <button
             type="button"
-            onClick={createDraft}
-            className="rounded-md bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent transition hover:bg-accent/20"
+            onClick={() => setPanelTab('drafts')}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium transition',
+              panelTab === 'drafts'
+                ? 'bg-accent/15 text-accent'
+                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400',
+            )}
           >
-            + 新建
+            <IconNotepad className="size-3" />
+            <span>草稿纸</span>
           </button>
+          <button
+            type="button"
+            onClick={() => setPanelTab('clips')}
+            className={clsx(
+              'inline-flex items-center gap-1 rounded-md px-2 py-0.5 font-medium transition',
+              panelTab === 'clips'
+                ? 'bg-accent/15 text-accent'
+                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400',
+            )}
+          >
+            <IconBookmark className="size-3" />
+            <span>剪报本 ({clips.length})</span>
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {panelTab === 'drafts' && (
+            <button
+              type="button"
+              onClick={createDraft}
+              className="rounded-md bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent transition hover:bg-accent/20"
+            >
+              + 新建
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setOpen(false)}
@@ -170,7 +245,66 @@ export const ScratchpadWidget = () => {
         </div>
       </div>
 
-      {/* Draft Tabs */}
+      {panelTab === 'clips' ? (
+        <>
+          <div className="flex-1 space-y-2.5 overflow-y-auto p-4">
+            {clips.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center text-center text-xs text-zinc-400">
+                <IconBookmark className="mb-2 size-6 opacity-45" />
+                <p>剪报本还是空的</p>
+                <p className="mt-1 text-[11px] opacity-75">
+                  在站内任意文章划选一段文字，点击「剪报」即可收藏到这里
+                </p>
+              </div>
+            ) : (
+              clips.map((c) => (
+                <div
+                  key={c.id}
+                  className="rounded-xl border border-zinc-200/80 bg-zinc-50/75 p-3 text-xs dark:border-zinc-800 dark:bg-zinc-950/60"
+                >
+                  <p className="leading-relaxed text-zinc-700 dark:text-zinc-200">
+                    “{c.text}”
+                  </p>
+                  <div className="mt-2 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-2 text-[10px] text-zinc-400 dark:border-zinc-800">
+                    <a
+                      href={c.url}
+                      className="inline-flex max-w-[190px] items-center gap-1 truncate hover:text-accent"
+                    >
+                      <span className="truncate">{c.title}</span>
+                      <IconExternal className="size-2.5 shrink-0" />
+                    </a>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono">{c.date}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeClip(c.id)}
+                        aria-label="删除剪报"
+                        className="hover:text-rose-500"
+                      >
+                        <IconTrash className="size-3" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50/75 px-4 py-2.5 text-[11px] text-zinc-400 dark:border-zinc-800 dark:bg-zinc-950/50">
+            <span>共收藏 {clips.length} 条摘录</span>
+            <button
+              type="button"
+              disabled={clips.length === 0}
+              onClick={exportClipsMarkdown}
+              className="inline-flex items-center gap-1 rounded-md bg-accent px-2.5 py-1 font-medium text-white transition hover:opacity-90 disabled:opacity-40"
+            >
+              <IconDownload className="size-3" />
+              <span>导出剪报 .md</span>
+            </button>
+          </div>
+        </>
+      ) : (
+        <>
+          {/* Draft Tabs */}
       <div className="flex items-center gap-1 overflow-x-auto border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
         {drafts.map((d) => (
           <button
@@ -242,6 +376,8 @@ export const ScratchpadWidget = () => {
           </button>
         </div>
       </div>
+        </>
+      )}
     </div>
   )
 }

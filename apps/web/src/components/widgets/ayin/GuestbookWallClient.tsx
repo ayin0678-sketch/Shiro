@@ -15,6 +15,7 @@ import {
 import { CorkboardPanel } from './CorkboardPanel'
 import { DanmakuBar } from './DanmakuBar'
 import { SpotlightCard } from './SpotlightCard'
+import { ZenPondPanel } from './ZenPondPanel'
 
 interface StrokePath {
   color: string
@@ -138,7 +139,9 @@ export const GuestbookWallClient = () => {
   const [author, setAuthor] = useState('')
   const [note, setNote] = useState('')
   const [entries, setEntries] = useState<GuestbookEntry[]>(DEFAULT_ENTRIES)
-  const [boardTab, setBoardTab] = useState<'sketch' | 'corkboard'>('sketch')
+  const [boardTab, setBoardTab] = useState<'sketch' | 'corkboard' | 'pond'>(
+    'sketch',
+  )
 
   useEffect(() => {
     try {
@@ -299,6 +302,18 @@ export const GuestbookWallClient = () => {
           >
             自由便签软木板
           </button>
+          <button
+            type="button"
+            onClick={() => setBoardTab('pond')}
+            className={clsx(
+              'rounded-lg px-3.5 py-1.5 font-medium transition',
+              boardTab === 'pond'
+                ? 'bg-accent text-white'
+                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100',
+            )}
+          >
+            水墨许愿池
+          </button>
         </div>
       </header>
 
@@ -307,6 +322,8 @@ export const GuestbookWallClient = () => {
 
       {boardTab === 'corkboard' ? (
         <CorkboardPanel />
+      ) : boardTab === 'pond' ? (
+        <ZenPondPanel />
       ) : (
         <>
           {/* Interactive Ink Sketchpad */}

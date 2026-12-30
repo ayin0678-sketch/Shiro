@@ -9,6 +9,7 @@ import { IconGamepad, IconRefresh } from './AyinIcons'
 import { PixelStudioPanel } from './PixelStudioPanel'
 import { RelaxToysPanel } from './RelaxToysPanel'
 import { SpotlightCard } from './SpotlightCard'
+import { ZenTypingPanel } from './ZenTypingPanel'
 
 /* ===================== GAME 1: MINIMALIST 2048 ===================== */
 type Board2048 = number[][]
@@ -475,7 +476,9 @@ const ZenSnake = () => {
 }
 
 export const ArcadePlaygroundClient = () => {
-  const [tab, setTab] = useState<'2048' | 'snake' | 'relax' | 'pixel'>('2048')
+  const [tab, setTab] = useState<'2048' | 'snake' | 'relax' | 'pixel' | 'typing'>(
+    '2048',
+  )
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 lg:px-8">
@@ -542,6 +545,18 @@ export const ArcadePlaygroundClient = () => {
           >
             像素画工坊
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('typing')}
+            className={clsx(
+              'rounded-lg px-3 py-1.5 font-medium transition',
+              tab === 'typing'
+                ? 'bg-accent text-white'
+                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
+            )}
+          >
+            禅意打字
+          </button>
         </div>
       </header>
 
@@ -552,8 +567,10 @@ export const ArcadePlaygroundClient = () => {
           <ZenSnake />
         ) : tab === 'relax' ? (
           <RelaxToysPanel />
-        ) : (
+        ) : tab === 'pixel' ? (
           <PixelStudioPanel />
+        ) : (
+          <ZenTypingPanel />
         )}
       </SpotlightCard>
 
