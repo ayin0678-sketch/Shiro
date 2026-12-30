@@ -241,7 +241,7 @@ export const GitHubActivityCard = () => {
           href="/uses#changelog"
           className="font-mono text-[10px] tracking-wide uppercase transition hover:text-accent"
         >
-          v3.3 · Zero-Cost Edge Architecture ↗
+          v3.4 · Zero-Cost Edge Architecture ↗
         </Link>
       </div>
     </SpotlightCard>
