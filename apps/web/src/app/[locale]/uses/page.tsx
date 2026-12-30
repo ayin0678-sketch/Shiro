@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.2',
+    date: '2026.12.30',
+    title: 'SPlayer 沉浸黑胶听歌室、独立博客电波 /radar、定制高清头像与页脚焕新',
+    desc: '按 V 或点击胶囊黑胶图标进入全屏动态模糊黑胶听歌室（旋转唱片、联动唱针与可点击跳转的多行滚动 LRC 歌词）；新增 /radar 独立博客 RSS 聚合早报与老友归来轻问候胶囊；同步上线定制二次元清透头像并重构专属底部页脚导航。',
+  },
+  {
     version: 'v3.1',
     date: '2026.12.30',
     title: 'Quartz 星图导航、随身工具箱、流光微边框与全网聚合快搜',
@@ -286,7 +292,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.1
+            v1.0 → v3.2
           </span>
         </div>
 
