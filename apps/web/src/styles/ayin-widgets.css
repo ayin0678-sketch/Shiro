@@ -651,3 +651,13 @@ html[data-ayin-zen='true'] .prose {
     animation-duration: 1ms;
   }
 }
+
+/* Lightweight Guestbook Danmaku Glide */
+@keyframes ayin-danmaku-fly {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(calc(-100% - 1100px), 0, 0);
+  }
+}
