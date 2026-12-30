@@ -92,6 +92,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.7',
+    date: '2026.12.30',
+    title: '禅意云端自习室 /focus、水墨涟漪许愿池、禅意打字机、金句剪报本与手机端底部导航坞',
+    desc: '新增专属沉浸自习室 /focus（25/45/60m 计时+今日专注统计+三套氛围背景+自习清单）；/guestbook 新增物理扩散水墨涟漪与锦鲤许愿池；/arcade 上线 Monkeytype 风格禅意打字机（WPM+机械轴键声）；划词浮窗打通按 N 键查看的阅读金句剪报本并支持导出 .md；新增仅移动端显示的原生感毛玻璃底部导航坞。',
+  },
+  {
     version: 'v3.6',
     date: '2026.12.30',
     title: '物理音效决策转盘、16×16 像素画工坊、轻语弹幕轨、人生愿望清单与公开数据看板',
@@ -320,7 +326,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.6
+            v1.0 → v3.7
           </span>
         </div>
 
