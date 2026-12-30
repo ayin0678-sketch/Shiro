@@ -730,13 +730,13 @@ export const CommandPaletteWidget = () => {
         </div>
       )}
 
-      {/* Ultra-minimal floating shortcut chip */}
+      {/* Ultra-minimal floating shortcut chip (desktop only; mobile uses MobileBottomDock) */}
       <button
         type="button"
         onClick={() => setOpen(true)}
         title="快捷命令面板 (Ctrl + J)"
         aria-label="打开快捷命令面板"
-        className="fixed bottom-[4.35rem] left-4 z-40 inline-flex h-7 items-center gap-1.5 rounded-full border border-zinc-200/75 bg-white/75 px-2.5 text-[10.5px] font-medium text-zinc-500 shadow-sm backdrop-blur-md transition hover:border-accent/60 hover:bg-white hover:text-accent dark:border-zinc-700/75 dark:bg-zinc-900/75 dark:text-zinc-400 dark:hover:bg-zinc-900"
+        className="fixed bottom-[4.35rem] left-4 z-40 hidden h-7 items-center gap-1.5 rounded-full border border-zinc-200/75 bg-white/75 px-2.5 text-[10.5px] font-medium text-zinc-500 shadow-sm backdrop-blur-md transition hover:border-accent/60 hover:bg-white hover:text-accent md:inline-flex dark:border-zinc-700/75 dark:bg-zinc-900/75 dark:text-zinc-400 dark:hover:bg-zinc-900"
       >
         <IconSparkles className="size-3 text-accent" />
         <span className="hidden sm:inline">控制台</span>

@@ -631,7 +631,7 @@ export const FloatingMusicPlayer = () => {
 
   return (
     <div
-      className="fixed bottom-4 left-4 z-40 select-none"
+      className="fixed bottom-[4.85rem] left-3 z-40 select-none md:bottom-4 md:left-4"
       aria-label="全局多音源音乐播放器"
     >
       <audio

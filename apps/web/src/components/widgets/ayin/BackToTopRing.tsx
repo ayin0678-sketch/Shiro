@@ -40,7 +40,7 @@ export const BackToTopRing = () => {
       title={`回到顶部 (${Math.round(pct * 100)}%)`}
       aria-label="回到顶部"
       className={clsx(
-        'fixed bottom-[6.6rem] left-4 z-40 flex size-9 items-center justify-center rounded-full border border-zinc-200/80 bg-white/85 text-zinc-600 shadow-md backdrop-blur-md transition-all duration-300 hover:border-accent hover:text-accent dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-300',
+        'fixed bottom-[8.6rem] left-3 z-40 flex size-9 items-center justify-center rounded-full border border-zinc-200/80 bg-white/85 text-zinc-600 shadow-md backdrop-blur-md transition-all duration-300 hover:border-accent hover:text-accent md:bottom-[6.6rem] md:left-4 dark:border-zinc-700/80 dark:bg-zinc-900/85 dark:text-zinc-300',
         visible
           ? 'translate-y-0 opacity-100'
           : 'pointer-events-none translate-y-2 opacity-0',
