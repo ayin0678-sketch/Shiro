@@ -78,21 +78,25 @@ export const HoloIdCard = () => {
       }}
       aria-label="点击翻转 3D 全息数字花园名片"
       style={{ perspective: '1000px' }}
-      className="w-full max-w-[308px] cursor-pointer select-none"
+      className="w-[308px] max-w-full shrink-0 cursor-pointer select-none"
     >
       <div
         style={{
           transformStyle: 'preserve-3d',
+          WebkitTransformStyle: 'preserve-3d',
           transform: flipped
             ? 'rotateY(180deg)'
             : `rotateX(${state.rx}deg) rotateY(${state.ry}deg)`,
         }}
-        className="relative h-[222px] w-full transition-transform duration-500 ease-out"
+        className="relative h-[224px] w-full transition-transform duration-500 ease-out"
       >
         {/* FRONT FACE */}
         <div
-          style={{ backfaceVisibility: 'hidden' }}
-          className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-5 text-zinc-100 shadow-2xl dark:border-zinc-700/80"
+          style={{
+            backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
+          }}
+          className={`absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200/90 bg-gradient-to-br from-zinc-900 via-zinc-950 to-zinc-900 p-5 text-zinc-100 shadow-2xl dark:border-zinc-700/80 ${flipped ? 'pointer-events-none' : ''}`}
         >
           {/* Dynamic Holographic Prism Foil Overlay */}
           <div
@@ -161,9 +165,10 @@ export const HoloIdCard = () => {
         <div
           style={{
             backfaceVisibility: 'hidden',
+            WebkitBackfaceVisibility: 'hidden',
             transform: 'rotateY(180deg)',
           }}
-          className="absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/40 bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 p-5 text-zinc-100 shadow-2xl"
+          className={`absolute inset-0 flex flex-col justify-between overflow-hidden rounded-2xl border border-accent/40 bg-gradient-to-br from-zinc-950 via-zinc-900 to-zinc-950 p-5 text-zinc-100 shadow-2xl ${flipped ? '' : 'pointer-events-none'}`}
         >
           <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
             <span className="inline-flex items-center gap-1.5 font-mono text-[10px] tracking-widest text-accent uppercase">
