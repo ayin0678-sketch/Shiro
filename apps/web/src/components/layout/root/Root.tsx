@@ -8,6 +8,7 @@ import { CustomContextMenuWidget } from '~/components/widgets/ayin/CustomContext
 import { FloatingMusicPlayer } from '~/components/widgets/ayin/FloatingMusicPlayer'
 import { FocusPomodoroWidget } from '~/components/widgets/ayin/FocusPomodoroWidget'
 import { HoshiPetWidget } from '~/components/widgets/ayin/HoshiPetWidget'
+import { MobileBottomDock } from '~/components/widgets/ayin/MobileBottomDock'
 import { OmikujiFortuneModal } from '~/components/widgets/ayin/OmikujiFortuneModal'
 import { ReadingProgressBar } from '~/components/widgets/ayin/ReadingProgressBar'
 import { ScratchpadWidget } from '~/components/widgets/ayin/ScratchpadWidget'
@@ -54,6 +55,7 @@ export const Root: Component = ({ children }) => (
       <TactileSoundEngine />
       <FloatingMusicPlayer />
       <HoshiPetWidget />
+      <MobileBottomDock />
       <RootDataAttributeBinder />
     </ClientOnly>
   </>
