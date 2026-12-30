@@ -19,6 +19,7 @@ import { TactileSoundEngine } from '~/components/widgets/ayin/TactileSoundEngine
 import { TerminalOverlayWidget } from '~/components/widgets/ayin/TerminalOverlayWidget'
 import { ThemeStudioWidget } from '~/components/widgets/ayin/ThemeStudioWidget'
 import { VisitorGreetingToast } from '~/components/widgets/ayin/VisitorGreetingToast'
+import { WeatherAtmosphereCanvas } from '~/components/widgets/ayin/WeatherAtmosphereCanvas'
 
 import { Content } from '../content/Content'
 import { Footer } from '../footer'
@@ -33,6 +34,7 @@ export const Root: Component = ({ children }) => (
     <Footer />
     <ClientOnly>
       <AntfuPlumBackground />
+      <WeatherAtmosphereCanvas />
       <ReadingProgressBar />
       <FABContainer />
       <CommandPaletteWidget />

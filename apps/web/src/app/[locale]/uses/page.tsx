@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.5',
+    date: '2026.12.30',
+    title: '立体书脊书架、赛博木鱼与 13 键八音盒、全站天象粒子与自由便签软木板',
+    desc: '/shelf 上线悬停轻抽的立体书脊书架视图；/arcade 新增极简赛博木鱼（Web Audio 敲击声+功德飘字）与可键盘弹奏 13 键八音盒；外观工坊接入樱瓣/细雨/飘雪/流星氛围天象引擎并支持同步本地实时天气；/guestbook 新增自由拖拽便签贴纸软木板。',
+  },
+  {
     version: 'v3.4',
     date: '2026.12.30',
     title: '融合 makicat-blog × spring_blogs：折纸飞机、翻页画册五色板、游戏 UID、3D 翻转名片与页脚探头',
@@ -304,7 +310,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.4
+            v1.0 → v3.5
           </span>
         </div>
 

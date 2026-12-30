@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '~/i18n/navigation'
 
 import { IconGamepad, IconRefresh } from './AyinIcons'
+import { RelaxToysPanel } from './RelaxToysPanel'
 import { SpotlightCard } from './SpotlightCard'
 
 /* ===================== GAME 1: MINIMALIST 2048 ===================== */
@@ -474,7 +475,7 @@ const ZenSnake = () => {
 }
 
 export const ArcadePlaygroundClient = () => {
-  const [tab, setTab] = useState<'2048' | 'snake'>('2048')
+  const [tab, setTab] = useState<'2048' | 'snake' | 'relax'>('2048')
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 lg:px-8">
@@ -488,16 +489,16 @@ export const ArcadePlaygroundClient = () => {
             写完代码后的片刻放空
           </h1>
           <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-            两款零广告、纯前端轻量小游戏，自动同步你的全站主题色与本地最高分记录。支持方向键 / WASD 或按钮操作。
+            零广告轻量小游戏与解压玩具：2048、星光贪吃蛇、极简赛博木鱼与可弹奏 13 键八音盒，全部同步你的主题色。
           </p>
         </div>
 
-        <div className="flex items-center gap-1 rounded-xl border border-zinc-200/80 bg-white/80 p-1 text-xs dark:border-zinc-800 dark:bg-zinc-900/80">
+        <div className="flex flex-wrap items-center gap-1 rounded-xl border border-zinc-200/80 bg-white/80 p-1 text-xs dark:border-zinc-800 dark:bg-zinc-900/80">
           <button
             type="button"
             onClick={() => setTab('2048')}
             className={clsx(
-              'rounded-lg px-3.5 py-1.5 font-medium transition',
+              'rounded-lg px-3 py-1.5 font-medium transition',
               tab === '2048'
                 ? 'bg-accent text-white'
                 : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
@@ -509,7 +510,7 @@ export const ArcadePlaygroundClient = () => {
             type="button"
             onClick={() => setTab('snake')}
             className={clsx(
-              'rounded-lg px-3.5 py-1.5 font-medium transition',
+              'rounded-lg px-3 py-1.5 font-medium transition',
               tab === 'snake'
                 ? 'bg-accent text-white'
                 : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
@@ -517,11 +518,29 @@ export const ArcadePlaygroundClient = () => {
           >
             星光贪吃蛇
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('relax')}
+            className={clsx(
+              'rounded-lg px-3 py-1.5 font-medium transition',
+              tab === 'relax'
+                ? 'bg-accent text-white'
+                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
+            )}
+          >
+            木鱼 & 八音盒
+          </button>
         </div>
       </header>
 
       <SpotlightCard className="p-6 sm:p-8">
-        {tab === '2048' ? <Game2048 /> : <ZenSnake />}
+        {tab === '2048' ? (
+          <Game2048 />
+        ) : tab === 'snake' ? (
+          <ZenSnake />
+        ) : (
+          <RelaxToysPanel />
+        )}
       </SpotlightCard>
 
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">

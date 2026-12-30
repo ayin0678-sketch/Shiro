@@ -12,6 +12,7 @@ import {
   IconTrash,
   IconUndo,
 } from './AyinIcons'
+import { CorkboardPanel } from './CorkboardPanel'
 import { SpotlightCard } from './SpotlightCard'
 
 interface StrokePath {
@@ -136,6 +137,7 @@ export const GuestbookWallClient = () => {
   const [author, setAuthor] = useState('')
   const [note, setNote] = useState('')
   const [entries, setEntries] = useState<GuestbookEntry[]>(DEFAULT_ENTRIES)
+  const [boardTab, setBoardTab] = useState<'sketch' | 'corkboard'>('sketch')
 
   useEffect(() => {
     try {
@@ -257,21 +259,54 @@ export const GuestbookWallClient = () => {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 lg:px-8">
       {/* Header */}
-      <header className="mb-10 border-b border-zinc-200/75 pb-6 dark:border-zinc-800">
-        <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 font-mono text-[11px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300">
-          <span className="size-1.5 rounded-full bg-accent" />
-          <span>GUESTBOOK · 墨迹签名板</span>
+      <header className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-zinc-200/75 pb-6 dark:border-zinc-800">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-200/80 bg-zinc-50/80 px-3 py-1 font-mono text-[11px] font-medium text-zinc-600 dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300">
+            <span className="size-1.5 rounded-full bg-accent" />
+            <span>GUESTBOOK · 墨迹签名与便签软木板</span>
+          </div>
+          <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
+            留一笔手绘涂鸦与自由贴纸
+          </h1>
+          <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+            比起冰冷的评论框，更喜欢一笔一划与纸质便签的温度。可以自由手绘落款，也可以切换到软木板贴上可随意拖拽的彩色便签贴纸。
+          </p>
         </div>
-        <h1 className="mt-4 text-3xl font-bold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-          留一笔手绘涂鸦与短笺
-        </h1>
-        <p className="mt-2.5 max-w-xl text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-          比起冰冷的评论框，更喜欢一笔一划留下的温度。用鼠标或触控笔随手签个名、画朵云，贴到下方的纸笺墙上吧。
-        </p>
+
+        <div className="inline-flex rounded-xl border border-zinc-200/85 bg-white/80 p-1 text-xs dark:border-zinc-800 dark:bg-zinc-900/80">
+          <button
+            type="button"
+            onClick={() => setBoardTab('sketch')}
+            className={clsx(
+              'rounded-lg px-3.5 py-1.5 font-medium transition',
+              boardTab === 'sketch'
+                ? 'bg-accent text-white'
+                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100',
+            )}
+          >
+            墨迹手绘板
+          </button>
+          <button
+            type="button"
+            onClick={() => setBoardTab('corkboard')}
+            className={clsx(
+              'rounded-lg px-3.5 py-1.5 font-medium transition',
+              boardTab === 'corkboard'
+                ? 'bg-accent text-white'
+                : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400 dark:hover:text-zinc-100',
+            )}
+          >
+            自由便签软木板
+          </button>
+        </div>
       </header>
 
-      {/* Interactive Ink Sketchpad */}
-      <SpotlightCard className="mb-10 p-5">
+      {boardTab === 'corkboard' ? (
+        <CorkboardPanel />
+      ) : (
+        <>
+          {/* Interactive Ink Sketchpad */}
+          <SpotlightCard className="mb-10 p-5">
         <form onSubmit={handleSubmit}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-200">
@@ -443,6 +478,8 @@ export const GuestbookWallClient = () => {
           </SpotlightCard>
         ))}
       </div>
+        </>
+      )}
 
       {/* Footer Nav */}
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
