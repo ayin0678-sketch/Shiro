@@ -13,6 +13,7 @@ import {
   IconUndo,
 } from './AyinIcons'
 import { CorkboardPanel } from './CorkboardPanel'
+import { DanmakuBar } from './DanmakuBar'
 import { SpotlightCard } from './SpotlightCard'
 
 interface StrokePath {
@@ -300,6 +301,9 @@ export const GuestbookWallClient = () => {
           </button>
         </div>
       </header>
+
+      {/* Lightweight Toggleable Danmaku Stream */}
+      <DanmakuBar seedMessages={entries.map((e) => e.note)} />
 
       {boardTab === 'corkboard' ? (
         <CorkboardPanel />

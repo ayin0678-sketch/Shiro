@@ -7,9 +7,10 @@ import { useEffect, useState } from 'react'
 import { Link } from '~/i18n/navigation'
 
 import { IconCopy, IconTerminal } from './AyinIcons'
+import { DecisionWheelTool } from './DecisionWheelTool'
 import { SpotlightCard } from './SpotlightCard'
 
-type ToolTab = 'qr' | 'color' | 'time' | 'json' | 'count'
+type ToolTab = 'qr' | 'color' | 'time' | 'json' | 'count' | 'wheel'
 
 function hexToRgbHsl(hexRaw: string) {
   const clean = hexRaw.replace('#', '').trim()
@@ -108,6 +109,7 @@ export const UtilityToolsClient = () => {
     { id: 'time', label: '时间戳' },
     { id: 'json', label: 'JSON 格式化' },
     { id: 'count', label: '字数与阅读时长' },
+    { id: 'wheel', label: '决策转盘' },
   ]
 
   return (
@@ -359,6 +361,8 @@ export const UtilityToolsClient = () => {
             />
           </div>
         )}
+
+        {tab === 'wheel' && <DecisionWheelTool />}
       </SpotlightCard>
 
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
