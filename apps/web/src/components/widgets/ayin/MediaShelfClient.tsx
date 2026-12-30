@@ -9,6 +9,7 @@ import { Link } from '~/i18n/navigation'
 import {
   IconBook,
   IconFilm,
+  IconLayers,
   IconShuffle,
   IconSparkles,
   IconTv,
@@ -179,6 +180,7 @@ const ACCENT_OPTIONS = [
 
 export const MediaShelfClient = () => {
   const [items, setItems] = useState<MediaItem[]>(DEFAULT_ITEMS)
+  const [viewMode, setViewMode] = useState<'cards' | 'bookshelf'>('cards')
   const [kindFilter, setKindFilter] = useState<'all' | MediaKind>('all')
   const [statusFilter, setStatusFilter] = useState<'all' | MediaStatus>('all')
   const [selected, setSelected] = useState<MediaItem | null>(null)
@@ -312,7 +314,35 @@ export const MediaShelfClient = () => {
           })}
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex rounded-lg border border-zinc-200/80 bg-white/80 p-0.5 text-[11px] dark:border-zinc-800 dark:bg-zinc-900/80">
+            <button
+              type="button"
+              onClick={() => setViewMode('cards')}
+              className={clsx(
+                'inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition',
+                viewMode === 'cards'
+                  ? 'bg-accent text-white'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400',
+              )}
+            >
+              <IconLayers className="size-3" />
+              <span>票根卡片</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode('bookshelf')}
+              className={clsx(
+                'inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition',
+                viewMode === 'bookshelf'
+                  ? 'bg-accent text-white'
+                  : 'text-zinc-500 hover:text-zinc-800 dark:text-zinc-400',
+              )}
+            >
+              <IconBook className="size-3" />
+              <span>立体书脊书架</span>
+            </button>
+          </div>
           {(['all', 'watching', 'done', 'wishlist'] as const).map((st) => (
             <button
               key={st}
@@ -414,68 +444,136 @@ export const MediaShelfClient = () => {
         </form>
       )}
 
-      {/* Ticket-Stub & Book-Spine Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {filtered.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={() => setSelected(item)}
-            className="text-left"
-          >
-            <SpotlightCard className="h-full overflow-hidden p-0 transition hover:-translate-y-1">
-              {/* Top Spine / Ticket Accent Strip */}
-              <div
-                className={clsx(
-                  'flex h-2 w-full bg-gradient-to-r',
-                  item.accent,
-                )}
-              />
-              <div className="flex flex-1 flex-col justify-between p-4">
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
-                      {(() => {
-                        const ItemIcon = KIND_META[item.kind].Icon
-                        return <ItemIcon className="size-3.5" />
-                      })()}
-                      <span>{item.year}</span>
-                    </span>
+      {/* VIEW A: Ticket-Stub & Book-Spine Grid OR VIEW B: Interactive 3D Virtual Bookshelf */}
+      {viewMode === 'bookshelf' ? (
+        <SpotlightCard className="p-6 sm:p-8">
+          <div className="mb-4 flex items-center justify-between text-xs text-zinc-400">
+            <span>悬停可轻抽书脊，点击直接翻开短评档案</span>
+            <span className="font-mono text-[10.5px]">
+              VIRTUAL BOOKSHELF · {filtered.length} VOLS
+            </span>
+          </div>
+
+          <div className="relative rounded-2xl border border-zinc-200/80 bg-[#faf7f2]/80 px-4 pt-10 pb-0 dark:border-zinc-800 dark:bg-zinc-950/55">
+            <div className="flex flex-wrap items-end justify-center gap-2.5 sm:justify-start sm:gap-3">
+              {filtered.map((item, idx) => {
+                const heights = [
+                  'h-[224px]',
+                  'h-[248px]',
+                  'h-[212px]',
+                  'h-[238px]',
+                  'h-[220px]',
+                ]
+                const widths = ['w-[54px]', 'w-[60px]', 'w-[50px]', 'w-[58px]']
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setSelected(item)}
+                    title={`${item.title} · ${item.creator}`}
+                    className={clsx(
+                      'group relative flex shrink-0 flex-col items-center justify-between overflow-hidden rounded-t-md border border-b-0 border-zinc-300/85 bg-white px-1.5 py-3 shadow-[2px_0_10px_rgba(15,23,42,0.08)] transition-all duration-300 ease-out hover:z-10 hover:-translate-y-4 hover:-rotate-2 hover:border-accent hover:shadow-2xl dark:border-zinc-700/85 dark:bg-zinc-900',
+                      heights[idx % heights.length],
+                      widths[idx % widths.length],
+                    )}
+                  >
+                    {/* Top Colored Ribbon Band */}
                     <span
                       className={clsx(
-                        'rounded-md border px-1.5 py-0.5 text-[10px] font-medium',
-                        STATUS_META[item.status].badgeClass,
+                        'absolute inset-x-0 top-0 h-2 bg-gradient-to-r',
+                        item.accent,
                       )}
-                    >
-                      {STATUS_META[item.status].label}
+                    />
+                    {/* Spine Ridges */}
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-1 w-px bg-zinc-200/70 dark:bg-zinc-800"
+                    />
+                    <span className="mt-1 font-mono text-[9px] text-zinc-400">
+                      {item.year}
                     </span>
+                    <span
+                      style={{ writingMode: 'vertical-rl' }}
+                      className="max-h-[140px] truncate text-xs font-semibold tracking-wider text-zinc-800 transition group-hover:text-accent dark:text-zinc-100"
+                    >
+                      {item.title}
+                    </span>
+                    <span className="font-mono text-[9px] text-amber-400">
+                      {'★'.repeat(Math.min(3, item.rating))}
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+            {/* Architectural Shelf Ledge */}
+            <div className="h-3.5 w-full rounded-b-xl border-t border-zinc-300/80 bg-gradient-to-b from-zinc-200/90 to-zinc-300/70 shadow-inner dark:border-zinc-700 dark:from-zinc-800 dark:to-zinc-900" />
+          </div>
+        </SpotlightCard>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {filtered.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setSelected(item)}
+              className="text-left"
+            >
+              <SpotlightCard className="h-full overflow-hidden p-0 transition hover:-translate-y-1">
+                {/* Top Spine / Ticket Accent Strip */}
+                <div
+                  className={clsx(
+                    'flex h-2 w-full bg-gradient-to-r',
+                    item.accent,
+                  )}
+                />
+                <div className="flex flex-1 flex-col justify-between p-4">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1 text-[11px] text-zinc-400">
+                        {(() => {
+                          const ItemIcon = KIND_META[item.kind].Icon
+                          return <ItemIcon className="size-3.5" />
+                        })()}
+                        <span>{item.year}</span>
+                      </span>
+                      <span
+                        className={clsx(
+                          'rounded-md border px-1.5 py-0.5 text-[10px] font-medium',
+                          STATUS_META[item.status].badgeClass,
+                        )}
+                      >
+                        {STATUS_META[item.status].label}
+                      </span>
+                    </div>
+
+                    <h3 className="mt-2.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
+                      {item.title}
+                    </h3>
+                    <p className="mt-0.5 truncate text-[11px] text-zinc-400 dark:text-zinc-500">
+                      {item.creator}
+                    </p>
+                    <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
+                      {item.note}
+                    </p>
                   </div>
 
-                  <h3 className="mt-2.5 text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                    {item.title}
-                  </h3>
-                  <p className="mt-0.5 truncate text-[11px] text-zinc-400 dark:text-zinc-500">
-                    {item.creator}
-                  </p>
-                  <p className="mt-2.5 line-clamp-3 text-xs leading-relaxed text-zinc-500 dark:text-zinc-400">
-                    {item.note}
-                  </p>
-                </div>
-
-                <div className="mt-4 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-3 text-[11px] dark:border-zinc-800">
-                  <span className="tracking-tight text-amber-400">
-                    {'★'.repeat(item.rating)}
-                    <span className="text-zinc-300 dark:text-zinc-700">
-                      {'★'.repeat(5 - item.rating)}
+                  <div className="mt-4 flex items-center justify-between border-t border-dashed border-zinc-200/80 pt-3 text-[11px] dark:border-zinc-800">
+                    <span className="tracking-tight text-amber-400">
+                      {'★'.repeat(item.rating)}
+                      <span className="text-zinc-300 dark:text-zinc-700">
+                        {'★'.repeat(5 - item.rating)}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-[10px] text-zinc-400">{item.tag}</span>
+                    <span className="text-[10px] text-zinc-400">
+                      {item.tag}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </SpotlightCard>
-          </button>
-        ))}
-      </div>
+              </SpotlightCard>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Ticket Detail Modal */}
       {selected && (

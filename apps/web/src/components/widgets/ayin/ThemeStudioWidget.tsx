@@ -14,6 +14,7 @@ import {
   IconSparkles,
   IconSun,
 } from './AyinIcons'
+import { ATMOSPHERE_KEY, type AtmosphereMode } from './WeatherAtmosphereCanvas'
 
 type SiteStyle = 'shiro' | 'paper' | 'ink' | 'sakura' | 'starlight' | 'swiss'
 type AccentId = 'miku' | 'sakura' | 'violet' | 'amber' | 'emerald' | 'custom'
@@ -49,6 +50,8 @@ export const ThemeStudioWidget = () => {
   const [fontSize, setFontSize] = useState<'md' | 'lg' | 'xl'>('md')
   const [zen, setZen] = useState(false)
   const [autoDusk, setAutoDusk] = useState(false)
+  const [atmosphere, setAtmosphere] = useState<AtmosphereMode>('off')
+  const [syncingWeather, setSyncingWeather] = useState(false)
   const importInputRef = useRef<HTMLInputElement | null>(null)
 
   useEffect(() => {
@@ -78,6 +81,10 @@ export const ThemeStudioWidget = () => {
       if (f === 'serif' || f === 'sans') setFont(f)
       const sz = localStorage.getItem('ayin-reader-fontsize')
       if (sz === 'md' || sz === 'lg' || sz === 'xl') setFontSize(sz)
+      const atm = localStorage.getItem(ATMOSPHERE_KEY) as AtmosphereMode | null
+      if (atm && ['off', 'sakura', 'rain', 'snow', 'meteor'].includes(atm)) {
+        setAtmosphere(atm)
+      }
       if (localStorage.getItem(AUTO_DUSK_KEY) === 'true') {
         setAutoDusk(true)
         const h = new Date().getHours()
@@ -263,6 +270,58 @@ export const ThemeStudioWidget = () => {
     try {
       localStorage.setItem('ayin-reader-fontsize', next)
     } catch {}
+  }
+
+  const applyAtmosphere = (next: AtmosphereMode, toastLabel?: string) => {
+    setAtmosphere(next)
+    try {
+      localStorage.setItem(ATMOSPHERE_KEY, next)
+    } catch {}
+    window.dispatchEvent(
+      new CustomEvent('ayin:atmosphere-set', { detail: next }),
+    )
+    const names: Record<AtmosphereMode, string> = {
+      off: '已关闭天象粒子',
+      sakura: '樱瓣微雨',
+      rain: '静谧细雨',
+      snow: '冬日飘雪',
+      meteor: '极夜流星',
+    }
+    window.dispatchEvent(
+      new CustomEvent('ayin:toast', {
+        detail: toastLabel || `氛围天象 · ${names[next]}`,
+      }),
+    )
+  }
+
+  const syncLocalWeatherAtmosphere = async () => {
+    setSyncingWeather(true)
+    try {
+      const res = await fetch('https://wttr.in/?format=j1')
+      const data = await res.json()
+      const desc = String(
+        data?.current_condition?.[0]?.weatherDesc?.[0]?.value || '',
+      ).toLowerCase()
+      const hour = new Date().getHours()
+      if (desc.includes('snow') || desc.includes('ice')) {
+        applyAtmosphere('snow', '已同步当地雪景 · 飘雪模式')
+      } else if (
+        desc.includes('rain') ||
+        desc.includes('drizzle') ||
+        desc.includes('shower')
+      ) {
+        applyAtmosphere('rain', '已同步当地雨景 · 细雨模式')
+      } else if (hour >= 19 || hour < 6) {
+        applyAtmosphere('meteor', '夜空晴朗 · 已切换极夜流星')
+      } else {
+        applyAtmosphere('sakura', '晴空微风 · 已切换樱瓣飘落')
+      }
+    } catch {
+      const hour = new Date().getHours()
+      applyAtmosphere(hour >= 19 || hour < 6 ? 'meteor' : 'sakura')
+    } finally {
+      setSyncingWeather(false)
+    }
   }
 
   const toggleZen = () => {
@@ -512,6 +571,46 @@ export const ThemeStudioWidget = () => {
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+
+          {/* 3.5 Weather & Sky Atmosphere Particle Engine */}
+          <div className="mb-4">
+            <div className="mb-2 flex items-center justify-between text-[11px] text-zinc-400">
+              <span>全站氛围天象粒子</span>
+              <button
+                type="button"
+                disabled={syncingWeather}
+                onClick={() => void syncLocalWeatherAtmosphere()}
+                className="text-[10px] font-medium text-accent hover:underline disabled:opacity-50"
+              >
+                {syncingWeather ? '同步中...' : '跟随本地天气'}
+              </button>
+            </div>
+            <div className="grid grid-cols-5 gap-1">
+              {(
+                [
+                  { id: 'off', label: '关闭' },
+                  { id: 'sakura', label: '樱瓣' },
+                  { id: 'rain', label: '细雨' },
+                  { id: 'snow', label: '飘雪' },
+                  { id: 'meteor', label: '流星' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => applyAtmosphere(item.id)}
+                  className={clsx(
+                    'rounded-lg border py-1 text-[10.5px] font-medium transition',
+                    atmosphere === item.id
+                      ? 'border-accent bg-accent/15 text-accent'
+                      : 'border-zinc-200/80 text-zinc-500 hover:border-zinc-300 dark:border-zinc-800 dark:text-zinc-400',
+                  )}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
           </div>
 
