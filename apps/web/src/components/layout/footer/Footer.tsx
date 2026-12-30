@@ -7,7 +7,7 @@ import { LocaleSwitcher } from './LocaleSwitcher'
 export const Footer = () => (
   <footer
     data-hide-print
-    className="relative z-[1] mt-32 border-t bg-[var(--footer-bg)] py-6 text-base-content/80"
+    className="relative z-[1] mt-32 border-t bg-[var(--footer-bg)] pt-6 pb-24 text-base-content/80 md:pb-6"
   >
     <FooterPeekerWidget />
     <div className="px-4 sm:px-8">

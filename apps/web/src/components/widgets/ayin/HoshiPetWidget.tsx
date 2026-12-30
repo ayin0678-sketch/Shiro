@@ -173,7 +173,8 @@ export const HoshiPetWidget = () => {
   }
 
   useEffect(() => {
-    const defaultSize = window.innerWidth <= 640 ? 112 : 132
+    const defaultSize = window.innerWidth < 768 ? 96 : 132
+    const bottomSafe = window.innerWidth < 768 ? 82 : 14
     let saved: Partial<PetPrefs> = {}
     try {
       saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {}
@@ -194,8 +195,8 @@ export const HoshiPetWidget = () => {
     setPrefs(initPrefs)
     prefsRef.current = initPrefs
     posRef.current = {
-      x: Math.max(16, window.innerWidth - initPrefs.size - 24),
-      y: Math.max(16, window.innerHeight - initPrefs.size - 14),
+      x: Math.max(16, window.innerWidth - initPrefs.size - 16),
+      y: Math.max(16, window.innerHeight - initPrefs.size - bottomSafe),
     }
     nextDecisionRef.current = performance.now() + 4500
     setReady(true)
@@ -216,10 +217,11 @@ export const HoshiPetWidget = () => {
         8,
         Math.max(8, window.innerWidth - s - 8),
       )
+      const safeBottom = window.innerWidth < 768 ? 82 : 8
       posRef.current.y = clamp(
         posRef.current.y,
         8,
-        Math.max(8, window.innerHeight - s - 8),
+        Math.max(8, window.innerHeight - s - safeBottom),
       )
       applyTransform()
     }
