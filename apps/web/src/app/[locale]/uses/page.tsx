@@ -92,6 +92,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.8',
+    date: '2026.12.30',
+    title: '极光胶片壁纸工坊、纪念日倒数墙与移动端桌宠防误触安全区',
+    desc: '/tools 新增纯前端日系极光与胶片颗粒壁纸工坊（支持 1080P 电脑/手机竖屏 PNG 导出及一键直设首页壁纸）；/letter 新增纪念日正数/倒数里程碑卡片墙；精修移动端猫耳桌宠漫步安全区，彻底告别与底部音乐胶囊误触重叠。',
+  },
+  {
     version: 'v3.7',
     date: '2026.12.30',
     title: '禅意云端自习室 /focus、水墨涟漪许愿池、禅意打字机、金句剪报本与手机端底部导航坞',
@@ -326,7 +332,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.7
+            v1.0 → v3.8
           </span>
         </div>
 
