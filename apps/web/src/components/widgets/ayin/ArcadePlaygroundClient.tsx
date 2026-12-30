@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from '~/i18n/navigation'
 
 import { IconGamepad, IconRefresh } from './AyinIcons'
+import { PixelStudioPanel } from './PixelStudioPanel'
 import { RelaxToysPanel } from './RelaxToysPanel'
 import { SpotlightCard } from './SpotlightCard'
 
@@ -101,13 +102,12 @@ function tileStyle(val: number) {
 }
 
 const Game2048 = () => {
-  const [board, setBoard] = useState<Board2048>(() =>
-    addRandomTile(addRandomTile(emptyBoard())),
-  )
+  const [board, setBoard] = useState<Board2048>(() => emptyBoard())
   const [score, setScore] = useState(0)
   const [best, setBest] = useState(0)
 
   useEffect(() => {
+    setBoard(addRandomTile(addRandomTile(emptyBoard())))
     try {
       const saved = Number(localStorage.getItem('ayin-2048-best') || 0)
       if (Number.isFinite(saved)) setBest(saved)
@@ -475,7 +475,7 @@ const ZenSnake = () => {
 }
 
 export const ArcadePlaygroundClient = () => {
-  const [tab, setTab] = useState<'2048' | 'snake' | 'relax'>('2048')
+  const [tab, setTab] = useState<'2048' | 'snake' | 'relax' | 'pixel'>('2048')
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 lg:px-8">
@@ -530,6 +530,18 @@ export const ArcadePlaygroundClient = () => {
           >
             木鱼 & 八音盒
           </button>
+          <button
+            type="button"
+            onClick={() => setTab('pixel')}
+            className={clsx(
+              'rounded-lg px-3 py-1.5 font-medium transition',
+              tab === 'pixel'
+                ? 'bg-accent text-white'
+                : 'text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200',
+            )}
+          >
+            像素画工坊
+          </button>
         </div>
       </header>
 
@@ -538,8 +550,10 @@ export const ArcadePlaygroundClient = () => {
           <Game2048 />
         ) : tab === 'snake' ? (
           <ZenSnake />
-        ) : (
+        ) : tab === 'relax' ? (
           <RelaxToysPanel />
+        ) : (
+          <PixelStudioPanel />
         )}
       </SpotlightCard>
 

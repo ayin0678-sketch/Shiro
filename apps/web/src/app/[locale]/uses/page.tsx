@@ -7,6 +7,7 @@ import {
   IconTerminal,
 } from '~/components/widgets/ayin/AyinIcons'
 import { HoloIdCard } from '~/components/widgets/ayin/HoloIdCard'
+import { SiteStatsSection } from '~/components/widgets/ayin/SiteStatsSection'
 import { SpotlightCard } from '~/components/widgets/ayin/SpotlightCard'
 import { Link } from '~/i18n/navigation'
 
@@ -90,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 ]
 
 const CHANGELOG = [
+  {
+    version: 'v3.6',
+    date: '2026.12.30',
+    title: '物理音效决策转盘、16×16 像素画工坊、轻语弹幕轨、人生愿望清单与公开数据看板',
+    desc: '/tools 新增带 Web Audio 拨片音效的决策转盘；/arcade 新增支持镜像画笔与高清 PNG 导出的 16×16 像素画工坊并消除 2048 刷新水合警告；/guestbook 上线可开关轻语弹幕轨；/now 新增分类人生愿望清单；本页新增实时连接 Mix Space 的数字花园公开数据看板。',
+  },
   {
     version: 'v3.5',
     date: '2026.12.30',
@@ -221,6 +228,9 @@ export default function UsesPage() {
         </div>
       </header>
 
+      {/* Section 0: Live Transparent Site Stats Dashboard */}
+      <SiteStatsSection />
+
       {/* Section 1: Zero-Cost Cloud Stack */}
       <section className="mb-12">
         <div className="mb-4 flex items-center justify-between">
@@ -310,7 +320,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.5
+            v1.0 → v3.6
           </span>
         </div>
 

@@ -15,6 +15,7 @@ import {
   IconTarget,
   IconTv,
 } from './AyinIcons'
+import { BucketListSection } from './BucketListSection'
 import { SpotlightCard } from './SpotlightCard'
 
 interface NowSnapshot {
@@ -293,6 +294,9 @@ export const NowPageClient = () => {
           </div>
         </SpotlightCard>
       </div>
+
+      {/* Bucket List / 100 Little Life Goals */}
+      <BucketListSection />
 
       {/* Footer Nav */}
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
