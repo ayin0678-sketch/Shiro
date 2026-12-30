@@ -4,6 +4,8 @@ import clsx from 'clsx'
 import type { PointerEvent } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
+import { usePathname } from '~/i18n/navigation'
+
 type PetMotion = 'walk' | 'run' | 'peek' | 'sleep'
 
 interface PetPrefs {
@@ -24,6 +26,23 @@ const SPEECHES = [
   '要不要喂我一条小鱼干呀 ✧',
 ]
 
+const ROUTE_DIALOGUES: Record<string, string> = {
+  '/radar': '在独立电波里发现了什么好文章吗？♪',
+  '/graph': '哇，整座数字花园的星图都在发光 ✧',
+  '/tools': '零广告小工具已就位，需要帮手吗？',
+  '/arcade': '来 2048 比比谁的分数更高喵！',
+  '/gallery': '每一张光影壁纸都可以设为首页哦 ♡',
+  '/shelf': '最近也在追治愈系新番吗？♪',
+  '/letter': '写给未来的信，我会帮你好好保管 ♡',
+  '/guestbook': '画一幅小涂鸦留在这里吧 ✧',
+  '/footprints': '下一次想飞去哪座城市看看呢？',
+  '/now': '记录此刻的生活切片最浪漫啦 ♪',
+  '/bookmarks': '这里藏着好多宝藏独立博客与徽章 ✧',
+  '/uses': '零元云架构全天候运转中！',
+  '/posts': '挑一篇长文慢慢品读吧 ♪',
+  '/notes': '翻翻日常碎碎念与手记～',
+}
+
 const SPRITE_MAP: Record<PetMotion, string> = {
   walk: '/pet/pet-walk.png',
   run: '/pet/pet-run.png',
@@ -35,6 +54,9 @@ const clamp = (val: number, min: number, max: number) =>
   Math.max(min, Math.min(max, val))
 
 export const HoshiPetWidget = () => {
+  const pathname = usePathname()
+  const lastRouteRef = useRef<string | null>(null)
+  const cheeredPathRef = useRef<string | null>(null)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const artRef = useRef<HTMLDivElement | null>(null)
   const fxRef = useRef<HTMLDivElement | null>(null)
@@ -346,9 +368,9 @@ export const HoshiPetWidget = () => {
           persist({ ...prefsRef.current, hidden: false })
         }
         switchMotion(m, 6000)
-        if (m === 'run') say('冲呀！✨')
+        if (m === 'run') say('冲呀！✧')
         if (m === 'sleep') say('休息一会儿 Zzz')
-        if (m === 'peek') say('哈喽～ 👋')
+        if (m === 'peek') say('哈喽～ ♪')
       }
     }
     const onFollow = () => {
@@ -359,7 +381,7 @@ export const HoshiPetWidget = () => {
         followMouse: nextFollow,
         autoRoam: nextFollow ? false : true,
       })
-      say(nextFollow ? '我去追你的鼠标咯！✨' : '改回自由散步啦～')
+      say(nextFollow ? '我去追你的鼠标咯！✧' : '改回自由散步啦～')
     }
     const onToggleHide = () => {
       const nextHidden = !prefsRef.current.hidden
@@ -376,6 +398,48 @@ export const HoshiPetWidget = () => {
       window.removeEventListener('ayin:pet-toggle-hide', onToggleHide)
     }
   }, [])
+
+  // Context-aware route greeting when visiting different digital garden rooms
+  useEffect(() => {
+    if (!pathname) return
+    if (lastRouteRef.current === null) {
+      lastRouteRef.current = pathname
+      return
+    }
+    if (lastRouteRef.current === pathname) return
+    lastRouteRef.current = pathname
+    const line = ROUTE_DIALOGUES[pathname]
+    if (!line) return
+    const timer = window.setTimeout(() => {
+      say(line)
+      spawnSparkle('✧')
+    }, 650)
+    return () => window.clearTimeout(timer)
+  }, [pathname])
+
+  // Reading completion cheer on articles & notes (92%+ scroll depth)
+  useEffect(() => {
+    if (
+      !pathname ||
+      (!pathname.startsWith('/posts/') && !pathname.startsWith('/notes/'))
+    ) {
+      return
+    }
+    const onScroll = () => {
+      if (cheeredPathRef.current === pathname) return
+      const docH =
+        document.documentElement.scrollHeight - window.innerHeight
+      if (docH < 400) return
+      if (window.scrollY / docH >= 0.92) {
+        cheeredPathRef.current = pathname
+        addAffection(2)
+        say('哇，读完一整篇啦，给你小红花喵 ♡')
+        spawnSparkle('♡')
+      }
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [pathname])
 
   if (!ready) return null
 

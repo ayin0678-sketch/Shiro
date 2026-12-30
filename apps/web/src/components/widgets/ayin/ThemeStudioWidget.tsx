@@ -9,8 +9,10 @@ import {
   IconCheck,
   IconDownload,
   IconEyeOff,
+  IconMoon,
   IconPalette,
   IconSparkles,
+  IconSun,
 } from './AyinIcons'
 
 type SiteStyle = 'shiro' | 'paper' | 'ink' | 'sakura' | 'starlight' | 'swiss'
@@ -38,7 +40,7 @@ const HUE_KEY = 'ayin-accent-hue-v1'
 const AUTO_DUSK_KEY = 'ayin-auto-dusk-v1'
 
 export const ThemeStudioWidget = () => {
-  const { setTheme } = useTheme()
+  const { resolvedTheme, setTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [accent, setAccent] = useState<AccentId>('miku')
   const [hue, setHue] = useState<number>(205)
@@ -84,8 +86,63 @@ export const ThemeStudioWidget = () => {
     } catch {}
   }, [setTheme])
 
+  const triggerThemeRipple = (originX?: number, originY?: number) => {
+    const nextTheme = resolvedTheme === 'dark' ? 'light' : 'dark'
+    const x =
+      typeof originX === 'number' && Number.isFinite(originX)
+        ? originX
+        : window.innerWidth / 2
+    const y =
+      typeof originY === 'number' && Number.isFinite(originY)
+        ? originY
+        : window.innerHeight / 2
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    )
+
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches
+    const doc = document as Document & {
+      startViewTransition?: (cb: () => void) => { ready: Promise<void> }
+    }
+
+    if (reduced || !doc.startViewTransition) {
+      setTheme(nextTheme)
+      return
+    }
+
+    try {
+      const transition = doc.startViewTransition(() => {
+        setTheme(nextTheme)
+      })
+      void transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 460,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        )
+      })
+    } catch {
+      setTheme(nextTheme)
+    }
+  }
+
   useEffect(() => {
     const onOpenStudio = () => setOpen((v) => !v)
+    const onThemeRipple = (e: Event) => {
+      const detail = (e as CustomEvent<{ x?: number; y?: number }>).detail
+      triggerThemeRipple(detail?.x, detail?.y)
+    }
     const onZenToggle = () => {
       setZen((prev) => {
         const next = !prev
@@ -98,17 +155,36 @@ export const ThemeStudioWidget = () => {
       if (e.key === 'Escape' && zen) {
         setZen(false)
         document.documentElement.removeAttribute('data-ayin-zen')
+        return
+      }
+      const target = e.target as HTMLElement | null
+      const isInput =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.isContentEditable)
+      if (
+        !isInput &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        e.key.toLowerCase() === 'd'
+      ) {
+        e.preventDefault()
+        triggerThemeRipple()
       }
     }
     window.addEventListener('ayin:studio-toggle', onOpenStudio)
+    window.addEventListener('ayin:theme-ripple', onThemeRipple)
     window.addEventListener('ayin:zen-toggle', onZenToggle)
     window.addEventListener('keydown', onKeyDown)
     return () => {
       window.removeEventListener('ayin:studio-toggle', onOpenStudio)
+      window.removeEventListener('ayin:theme-ripple', onThemeRipple)
       window.removeEventListener('ayin:zen-toggle', onZenToggle)
       window.removeEventListener('keydown', onKeyDown)
     }
-  }, [zen])
+  }, [zen, resolvedTheme])
 
   useEffect(() => {
     let savedTitle = document.title
@@ -439,7 +515,29 @@ export const ThemeStudioWidget = () => {
             </div>
           </div>
 
-          {/* 4. Auto Dusk + Zen Reading Mode */}
+          {/* 4. Circular Ripple Theme Toggle + Auto Dusk + Zen Reading Mode */}
+          <button
+            type="button"
+            onClick={(e) => triggerThemeRipple(e.clientX, e.clientY)}
+            className="mb-2.5 flex w-full items-center justify-between rounded-xl border border-zinc-200/80 px-3 py-2 text-[11px] text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-800 dark:text-zinc-300"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              {resolvedTheme === 'dark' ? (
+                <IconSun className="size-3.5 text-accent" />
+              ) : (
+                <IconMoon className="size-3.5 text-accent" />
+              )}
+              <span>
+                {resolvedTheme === 'dark'
+                  ? '切换浅色纸张模式（涟漪）'
+                  : '切换深色暗夜模式（涟漪）'}
+              </span>
+            </span>
+            <kbd className="rounded bg-zinc-100 px-1.5 py-0.5 font-mono text-[9.5px] text-zinc-400 dark:bg-zinc-800">
+              D
+            </kbd>
+          </button>
+
           <div className="mb-3 flex items-center justify-between rounded-xl border border-zinc-200/80 px-3 py-2 text-[11px] dark:border-zinc-800">
             <span className="text-zinc-600 dark:text-zinc-300">
               昼夜自动明暗 (06:00 / 19:00)

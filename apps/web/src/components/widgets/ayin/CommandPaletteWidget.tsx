@@ -71,7 +71,7 @@ interface CommandItem {
 export const CommandPaletteWidget = () => {
   const router = useRouter()
   const pathname = usePathname()
-  const { resolvedTheme, setTheme } = useTheme()
+  const { resolvedTheme } = useTheme()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [selectedIndex, setSelectedIndex] = useState(0)
@@ -377,16 +377,18 @@ export const CommandPaletteWidget = () => {
         id: 'theme-toggle',
         group: '视觉与主题',
         title:
-          resolvedTheme === 'dark' ? '切换到浅色纸张模式' : '切换到深色暗夜模式',
-        subtitle: '即时切换全站明暗视觉主题',
-        keywords: 'theme dark light 主题 深色 浅色 暗黑',
+          resolvedTheme === 'dark'
+            ? '切换到浅色纸张模式（涟漪 · D）'
+            : '切换到深色暗夜模式（涟漪 · D）',
+        subtitle: '圆形扩散 View Transition 丝滑切换全站明暗主题',
+        keywords: 'theme dark light ripple 主题 深色 浅色 暗黑 涟漪',
         icon:
           resolvedTheme === 'dark' ? (
             <IconSun className="size-4" />
           ) : (
             <IconMoon className="size-4" />
           ),
-        run: () => setTheme(resolvedTheme === 'dark' ? 'light' : 'dark'),
+        run: () => window.dispatchEvent(new CustomEvent('ayin:theme-ripple')),
       },
       {
         id: 'standby-clock',
@@ -628,7 +630,7 @@ export const CommandPaletteWidget = () => {
           window.dispatchEvent(new CustomEvent('ayin:pet-toggle-hide')),
       },
     ],
-    [readerFont, readerSize, resolvedTheme, router, setTheme, siteStyle],
+    [readerFont, readerSize, resolvedTheme, router, siteStyle],
   )
 
   const filtered = useMemo(() => {

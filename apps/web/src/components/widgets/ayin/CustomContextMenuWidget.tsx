@@ -9,6 +9,7 @@ import {
   IconClock,
   IconCopy,
   IconDisc,
+  IconMoon,
   IconMusic,
   IconPalette,
   IconQuote,
@@ -49,7 +50,7 @@ export const CustomContextMenuWidget = () => {
 
       const selectedText = (window.getSelection()?.toString() || '').trim()
       const menuW = 212
-      const menuH = selectedText ? 378 : 310
+      const menuH = selectedText ? 412 : 344
       const x = Math.min(e.clientX, window.innerWidth - menuW - 12)
       const y = Math.min(e.clientY, window.innerHeight - menuH - 12)
       setMenu({
@@ -202,6 +203,14 @@ export const CustomContextMenuWidget = () => {
       >
         <IconRefresh className="size-3.5 text-zinc-400" />
         <span>切换下一张壁纸</span>
+      </button>
+      <button
+        type="button"
+        onClick={() => fire('ayin:theme-ripple', { x: menu.x, y: menu.y })}
+        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left transition hover:bg-accent/10 hover:text-accent"
+      >
+        <IconMoon className="size-3.5 text-zinc-400" />
+        <span>明暗涟漪切换 (D)</span>
       </button>
       <button
         type="button"

@@ -235,6 +235,7 @@ export const FloatingMusicPlayer = () => {
   const [desktopLyrics, setDesktopLyrics] = useState(false)
   const [vinylOpen, setVinylOpen] = useState(false)
   const activeLyricRef = useRef<HTMLButtonElement | null>(null)
+  const spectrumCanvasRef = useRef<HTMLCanvasElement | null>(null)
 
   // Import panel state
   const [importMode, setImportMode] = useState<'none' | 'playlist' | 'url'>(
@@ -284,6 +285,73 @@ export const FloatingMusicPlayer = () => {
       block: 'center',
     })
   }, [vinylOpen, activeLyricIndex])
+
+  // Zero-idle-CPU 36-Bar Glowing Audio Spectrum Visualizer inside Vinyl Studio
+  useEffect(() => {
+    if (!vinylOpen) return
+    const canvas = spectrumCanvasRef.current
+    if (!canvas) return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+
+    const bars = 36
+    const heights = new Float32Array(bars).fill(0.14)
+    let rafId = 0
+
+    const draw = (ts: number) => {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2)
+      const w = canvas.clientWidth || 640
+      const h = canvas.clientHeight || 44
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr)
+        canvas.height = Math.round(h * dpr)
+      }
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+      ctx.clearRect(0, 0, w, h)
+
+      const accent =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--color-accent')
+          .trim() || '#33a6b8'
+
+      const t = ts * 0.0032
+      const gap = 4
+      const barW = Math.max(3, (w - gap * (bars - 1)) / bars)
+
+      for (let i = 0; i < bars; i += 1) {
+        const norm = i / (bars - 1)
+        const envelope = Math.sin(norm * Math.PI)
+        const target = isPlaying
+          ? Math.max(
+              0.12,
+              Math.min(
+                0.96,
+                (0.26 +
+                  0.34 * Math.abs(Math.sin(t * 1.4 + i * 0.42)) +
+                  0.24 * Math.abs(Math.cos(t * 2.3 - i * 0.27)) +
+                  0.18 * Math.abs(Math.sin(t * 0.9 + i * 0.85))) *
+                  (0.45 + 0.55 * envelope),
+              ),
+            )
+          : 0.1 + 0.06 * envelope
+        heights[i] += (target - heights[i]) * 0.18
+        const barH = Math.max(3, heights[i] * (h - 4))
+        const x = i * (barW + gap)
+        const y = h - barH
+
+        ctx.fillStyle = accent
+        ctx.globalAlpha = isPlaying ? 0.35 + heights[i] * 0.6 : 0.22
+        ctx.beginPath()
+        ctx.roundRect(x, y, barW, barH, Math.min(3, barW / 2))
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      rafId = window.requestAnimationFrame(draw)
+    }
+
+    rafId = window.requestAnimationFrame(draw)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [vinylOpen, isPlaying])
 
   const loadPresetSource = async (
     presetId: string,
@@ -1296,6 +1364,20 @@ export const FloatingMusicPlayer = () => {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+
+          {/* Bottom 36-Bar Glowing Audio Spectrum Stage */}
+          <div className="relative z-10 border-t border-white/8 px-6 py-3">
+            <div className="mx-auto flex max-w-4xl items-center gap-4">
+              <span className="hidden font-mono text-[10px] tracking-widest text-white/35 uppercase sm:inline">
+                {isPlaying ? 'SPECTRUM LIVE' : 'STANDBY'}
+              </span>
+              <canvas
+                ref={spectrumCanvasRef}
+                aria-hidden="true"
+                className="h-9 w-full flex-1"
+              />
             </div>
           </div>
         </div>

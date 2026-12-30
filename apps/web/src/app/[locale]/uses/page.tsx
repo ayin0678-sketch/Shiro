@@ -91,6 +91,12 @@ const DESK_GEAR: UseItem[] = [
 
 const CHANGELOG = [
   {
+    version: 'v3.3',
+    date: '2026.12.30',
+    title: '明暗圆形涟漪转场、黑胶 36 段音频频谱、场景感知桌宠与 IndieWeb 88×31 徽章墙',
+    desc: '借鉴 Antfu × Emil Kowalski 打造按 D 键/右键/工坊触发的 View Transition 圆形扩散明暗切肤；黑胶听歌室底部加入 36 段主题色实时音频频谱舞台；猫耳桌宠升级场景感知对话与文章完读打气奖励；/bookmarks 新增 IndieWeb 88×31 复古像素徽章墙与一键友链代码复制。',
+  },
+  {
     version: 'v3.2',
     date: '2026.12.30',
     title: 'SPlayer 沉浸黑胶听歌室、独立博客电波 /radar、定制高清头像与页脚焕新',
@@ -292,7 +298,7 @@ export default function UsesPage() {
             <span>建站演变日志 · Changelog</span>
           </h2>
           <span className="font-mono text-[11px] text-zinc-400">
-            v1.0 → v3.2
+            v1.0 → v3.3
           </span>
         </div>
 

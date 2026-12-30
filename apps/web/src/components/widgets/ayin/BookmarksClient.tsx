@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from '~/i18n/navigation'
 
 import { IconBookmark, IconExternal, IconTrash } from './AyinIcons'
+import { IndieBadgesSection } from './IndieBadgesSection'
 import { SpotlightCard } from './SpotlightCard'
 
 type BookmarkCategory = 'dev' | 'design' | 'cloud' | 'garden'
@@ -361,6 +362,9 @@ export const BookmarksClient = () => {
           )
         })}
       </div>
+
+      {/* IndieWeb 88x31 Retro Pixel Badge Wall */}
+      <IndieBadgesSection />
 
       {/* Footer Nav */}
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
