@@ -18,6 +18,7 @@ import { StandbyClockWidget } from '~/components/widgets/ayin/StandbyClockWidget
 import { TactileSoundEngine } from '~/components/widgets/ayin/TactileSoundEngine'
 import { TerminalOverlayWidget } from '~/components/widgets/ayin/TerminalOverlayWidget'
 import { ThemeStudioWidget } from '~/components/widgets/ayin/ThemeStudioWidget'
+import { VisitorGreetingToast } from '~/components/widgets/ayin/VisitorGreetingToast'
 
 import { Content } from '../content/Content'
 import { Footer } from '../footer'
@@ -46,6 +47,7 @@ export const Root: Component = ({ children }) => (
       <ScratchpadWidget />
       <ShortcutsAndDelightsWidget />
       <StandbyClockWidget />
+      <VisitorGreetingToast />
       <BackToTopRing />
       <TactileSoundEngine />
       <FloatingMusicPlayer />
