@@ -2,7 +2,7 @@
 
 import clsx from 'clsx'
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { Link } from '~/i18n/navigation'
 
@@ -135,6 +135,12 @@ export const GalleryClient = () => {
   const [artworks, setArtworks] = useState<GalleryArtwork[]>(BUILTIN_ARTWORKS)
   const [viewMode, setViewMode] = useState<GalleryViewMode>('grid')
   const [albumIndex, setAlbumIndex] = useState(0)
+  const [pageTurn, setPageTurn] = useState<{
+    dir: 'next' | 'prev'
+    fromIdx: number
+    toIdx: number
+  } | null>(null)
+  const turnTimerRef = useRef<number | null>(null)
   const [lightbox, setLightbox] = useState<GalleryArtwork | null>(null)
   const [swatches, setSwatches] = useState<string[]>([])
   const [copiedHex, setCopiedHex] = useState('')
@@ -178,18 +184,42 @@ export const GalleryClient = () => {
     }
   }, [lightbox])
 
+  const turnAlbumPage = useCallback(
+    (dir: 'next' | 'prev') => {
+      if (artworks.length <= 1) return
+      if (pageTurn) return
+      const toIdx =
+        dir === 'next'
+          ? (albumIndex + 1) % artworks.length
+          : (albumIndex - 1 + artworks.length) % artworks.length
+      setPageTurn({ dir, fromIdx: albumIndex, toIdx })
+      if (turnTimerRef.current) window.clearTimeout(turnTimerRef.current)
+      turnTimerRef.current = window.setTimeout(() => {
+        setAlbumIndex(toIdx)
+        setPageTurn(null)
+      }, 610)
+    },
+    [albumIndex, artworks.length, pageTurn],
+  )
+
+  useEffect(() => {
+    return () => {
+      if (turnTimerRef.current) window.clearTimeout(turnTimerRef.current)
+    }
+  }, [])
+
   useEffect(() => {
     if (viewMode !== 'album' || lightbox) return
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') {
-        setAlbumIndex((i) => (i - 1 + artworks.length) % artworks.length)
+        turnAlbumPage('prev')
       } else if (e.key === 'ArrowRight') {
-        setAlbumIndex((i) => (i + 1) % artworks.length)
+        turnAlbumPage('next')
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [viewMode, lightbox, artworks.length])
+  }, [viewMode, lightbox, turnAlbumPage])
 
   const applyAsHeroWallpaper = (art: GalleryArtwork) => {
     try {
@@ -262,6 +292,126 @@ export const GalleryClient = () => {
   }
 
   const activeAlbumArt = artworks[albumIndex] || artworks[0]
+
+  const renderLeftBookPage = (art: GalleryArtwork, idx: number, interactive = true) => (
+    <div className="flex h-full flex-col justify-between bg-[#fdfbf7] p-6 sm:p-8 dark:bg-zinc-900">
+      <div className="flex items-center justify-between font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
+        <span>AYIN VISUAL ARCHIVE</span>
+        <span>PLATE {String(idx + 1).padStart(2, '0')}</span>
+      </div>
+      {interactive ? (
+        <button
+          type="button"
+          onClick={() => setLightbox(art)}
+          className="group relative my-6 aspect-[16/10] w-full overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-100 shadow-inner dark:border-zinc-700 dark:bg-zinc-800"
+        >
+          <img
+            src={art.src}
+            alt={art.title}
+            className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
+          />
+          <span className="absolute right-2 bottom-2 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] text-white backdrop-blur-sm">
+            放大与取色
+          </span>
+        </button>
+      ) : (
+        <div className="relative my-6 aspect-[16/10] w-full overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-100 shadow-inner dark:border-zinc-700 dark:bg-zinc-800">
+          <img src={art.src} alt={art.title} className="size-full object-cover" />
+        </div>
+      )}
+      <div className="flex items-center justify-between font-mono text-[10px] text-zinc-400">
+        <span>{art.mood}</span>
+        <span>← 方向键可翻页</span>
+      </div>
+    </div>
+  )
+
+  const renderRightBookPage = (art: GalleryArtwork, idx: number, interactive = true) => (
+    <div className="flex h-full flex-col justify-between border-t border-zinc-200/75 bg-[#faf7f0] p-6 sm:p-8 md:border-t-0 md:border-l dark:border-zinc-800 dark:bg-zinc-900/95">
+      <div>
+        <span className="font-mono text-[10px] tracking-[0.22em] text-accent uppercase">
+          CURATORIAL COLOPHON
+        </span>
+        <h2 className="mt-3 font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-50">
+          {art.title}
+        </h2>
+        <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
+          {art.subtitle}
+        </p>
+
+        <div className="mt-6 border-t border-dashed border-zinc-200 pt-4 dark:border-zinc-800">
+          <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
+            <IconPalette className="size-3.5 text-accent" />
+            <span>画册色彩索引 · {art.palette}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            {(
+              art.fallbackSwatches || [
+                '#33a6b8',
+                '#64748b',
+                '#94a3b8',
+                '#cbd5e1',
+                '#18181b',
+              ]
+            ).map((hex) => (
+              <button
+                key={hex}
+                type="button"
+                disabled={!interactive}
+                onClick={() => interactive && copySwatch(hex)}
+                title={`复制色值 ${hex}`}
+                className="group/sw flex flex-col items-center gap-1"
+              >
+                <span
+                  className="size-7 rounded-lg border border-black/10 shadow-xs transition group-hover/sw:-translate-y-0.5"
+                  style={{ backgroundColor: hex }}
+                />
+                <span className="font-mono text-[9px] text-zinc-400">
+                  {copiedHex === hex ? 'OK' : hex.slice(1, 7)}
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200/75 pt-4 dark:border-zinc-800">
+        <button
+          type="button"
+          disabled={!interactive}
+          onClick={() => interactive && applyAsHeroWallpaper(art)}
+          className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
+        >
+          {appliedId === art.id ? '已设为首页壁纸' : '设为首页壁纸'}
+        </button>
+
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            disabled={!interactive || Boolean(pageTurn)}
+            onClick={() => turnAlbumPage('prev')}
+            aria-label="上一页"
+            className="flex size-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:border-accent hover:text-accent disabled:opacity-45 dark:border-zinc-700 dark:text-zinc-300"
+          >
+            <IconArrowLeft className="size-4" />
+          </button>
+          <span className="font-mono text-xs text-zinc-500 tabular-nums">
+            {String(idx + 1).padStart(2, '0')} /{' '}
+            {String(artworks.length).padStart(2, '0')}
+          </span>
+          <button
+            type="button"
+            disabled={!interactive || Boolean(pageTurn)}
+            onClick={() => turnAlbumPage('next')}
+            aria-label="下一页"
+            className="flex size-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:border-accent hover:text-accent disabled:opacity-45 dark:border-zinc-700 dark:text-zinc-300"
+          >
+            <IconArrowRight className="size-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-12 lg:px-8">
@@ -496,133 +646,99 @@ export const GalleryClient = () => {
         </div>
       )}
 
-      {/* VIEW 3: Makicat-inspired Physical Two-Page Open Artbook */}
-      {viewMode === 'album' && activeAlbumArt && (
-        <div className="mx-auto max-w-5xl py-2">
-          <div className="relative grid grid-cols-1 overflow-hidden rounded-2xl border border-zinc-200/90 bg-[#fdfbf7] shadow-[0_24px_60px_rgba(15,23,42,0.12)] md:grid-cols-2 dark:border-zinc-800 dark:bg-zinc-900/95">
-            {/* Center Book Spine Shadow */}
+      {/* VIEW 3: Makicat-inspired Physical Two-Page Open Artbook with 3D Page-Turn */}
+      {viewMode === 'album' && activeAlbumArt && (() => {
+        const leftIdx =
+          pageTurn?.dir === 'prev' ? pageTurn.toIdx : albumIndex
+        const rightIdx =
+          pageTurn?.dir === 'next' ? pageTurn.toIdx : albumIndex
+        const leftArt = artworks[leftIdx] || activeAlbumArt
+        const rightArt = artworks[rightIdx] || activeAlbumArt
+        const fromArt = pageTurn ? artworks[pageTurn.fromIdx] || activeAlbumArt : null
+        const toArt = pageTurn ? artworks[pageTurn.toIdx] || activeAlbumArt : null
+
+        return (
+          <div className="mx-auto max-w-5xl py-2">
             <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-y-0 left-1/2 hidden w-8 -translate-x-1/2 bg-gradient-to-r from-black/[0.06] via-black/[0.12] to-black/[0.04] md:block dark:from-black/30 dark:via-black/50 dark:to-black/20"
-            />
-
-            {/* Left Page: Mounted Artwork */}
-            <div className="flex flex-col justify-between p-6 sm:p-8">
-              <div className="flex items-center justify-between font-mono text-[10px] tracking-widest text-zinc-400 uppercase">
-                <span>AYIN VISUAL ARCHIVE</span>
-                <span>PLATE {String(albumIndex + 1).padStart(2, '0')}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setLightbox(activeAlbumArt)}
-                className="group relative my-6 aspect-[16/10] w-full overflow-hidden rounded-lg border border-zinc-200/80 bg-zinc-100 shadow-inner dark:border-zinc-700 dark:bg-zinc-800"
-              >
-                <img
-                  src={activeAlbumArt.src}
-                  alt={activeAlbumArt.title}
-                  className="size-full object-cover transition duration-500 group-hover:scale-[1.03]"
-                />
-                <span className="absolute right-2 bottom-2 rounded-full bg-black/55 px-2.5 py-0.5 text-[10px] text-white backdrop-blur-sm">
-                  放大与取色
-                </span>
-              </button>
-              <div className="font-mono text-[10px] text-zinc-400">
-                {activeAlbumArt.mood}
-              </div>
-            </div>
-
-            {/* Right Page: Curatorial Notes & Swatches */}
-            <div className="flex flex-col justify-between border-t border-zinc-200/75 p-6 sm:p-8 md:border-t-0 md:border-l dark:border-zinc-800">
-              <div>
-                <span className="font-mono text-[10px] tracking-[0.22em] text-accent uppercase">
-                  CURATORIAL COLOPHON
-                </span>
-                <h2 className="mt-3 font-serif text-2xl font-bold text-zinc-900 dark:text-zinc-50">
-                  {activeAlbumArt.title}
-                </h2>
-                <p className="mt-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-300">
-                  {activeAlbumArt.subtitle}
-                </p>
-
-                <div className="mt-6 border-t border-dashed border-zinc-200 pt-4 dark:border-zinc-800">
-                  <div className="mb-2.5 flex items-center gap-1.5 text-[11px] font-medium text-zinc-500">
-                    <IconPalette className="size-3.5 text-accent" />
-                    <span>画册色彩索引 · {activeAlbumArt.palette}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {(
-                      activeAlbumArt.fallbackSwatches || [
-                        '#33a6b8',
-                        '#64748b',
-                        '#94a3b8',
-                        '#cbd5e1',
-                        '#18181b',
-                      ]
-                    ).map((hex) => (
-                      <button
-                        key={hex}
-                        type="button"
-                        onClick={() => copySwatch(hex)}
-                        title={`复制色值 ${hex}`}
-                        className="group/sw flex flex-col items-center gap-1"
-                      >
-                        <span
-                          className="size-7 rounded-lg border border-black/10 shadow-xs transition group-hover/sw:-translate-y-0.5"
-                          style={{ backgroundColor: hex }}
-                        />
-                        <span className="font-mono text-[9px] text-zinc-400">
-                          {copiedHex === hex ? 'OK' : hex.slice(1, 7)}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+              style={{ perspective: '2000px' }}
+              className="relative rounded-2xl border border-zinc-200/90 bg-[#fdfbf7] shadow-[0_24px_60px_rgba(15,23,42,0.14),0_2px_0_4px_rgba(255,255,255,0.6),0_4px_0_5px_rgba(15,23,42,0.06)] dark:border-zinc-800 dark:bg-zinc-900/95 dark:shadow-[0_24px_60px_rgba(0,0,0,0.45)]"
+            >
+              {/* Static Base Spread (Left + Right Pages) */}
+              <div className="grid grid-cols-1 overflow-hidden rounded-2xl md:grid-cols-2">
+                {renderLeftBookPage(leftArt, leftIdx, !pageTurn)}
+                {renderRightBookPage(rightArt, rightIdx, !pageTurn)}
               </div>
 
-              <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200/75 pt-4 dark:border-zinc-800">
-                <button
-                  type="button"
-                  onClick={() => applyAsHeroWallpaper(activeAlbumArt)}
-                  className="rounded-lg bg-accent px-3.5 py-1.5 text-xs font-medium text-white transition hover:opacity-90"
+              {/* Center Book Spine Crease Shadow */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-1/2 z-10 hidden w-10 -translate-x-1/2 bg-gradient-to-r from-black/[0.06] via-black/[0.14] to-black/[0.04] md:block dark:from-black/35 dark:via-black/60 dark:to-black/25"
+              />
+
+              {/* 3D Turning Page Sheet (Desktop Dual-Page Spread) */}
+              {pageTurn && fromArt && toArt && pageTurn.dir === 'next' && (
+                <div
+                  key={`turn-next-${pageTurn.fromIdx}-${pageTurn.toIdx}`}
+                  aria-hidden="true"
+                  className="ayin-book-sheet-next pointer-events-none absolute inset-y-0 right-0 z-20 hidden w-1/2 rounded-r-2xl md:block"
                 >
-                  {appliedId === activeAlbumArt.id
-                    ? '已设为首页壁纸'
-                    : '设为首页壁纸'}
-                </button>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAlbumIndex(
-                        (i) => (i - 1 + artworks.length) % artworks.length,
-                      )
-                    }
-                    aria-label="上一页"
-                    className="flex size-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-700 dark:text-zinc-300"
+                  {/* Sheet Front: Old Right Page Lifting Off */}
+                  <div
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                    }}
+                    className="absolute inset-0 overflow-hidden rounded-r-2xl"
                   >
-                    <IconArrowLeft className="size-4" />
-                  </button>
-                  <span className="font-mono text-xs text-zinc-500 tabular-nums">
-                    {String(albumIndex + 1).padStart(2, '0')} /{' '}
-                    {String(artworks.length).padStart(2, '0')}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setAlbumIndex((i) => (i + 1) % artworks.length)
-                    }
-                    aria-label="下一页"
-                    className="flex size-8 items-center justify-center rounded-lg border border-zinc-200 text-zinc-600 transition hover:border-accent hover:text-accent dark:border-zinc-700 dark:text-zinc-300"
+                    {renderRightBookPage(fromArt, pageTurn.fromIdx, false)}
+                  </div>
+                  {/* Sheet Back: New Left Page Landing Smoothly */}
+                  <div
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                    }}
+                    className="absolute inset-0 overflow-hidden rounded-l-2xl"
                   >
-                    <IconArrowRight className="size-4" />
-                  </button>
+                    {renderLeftBookPage(toArt, pageTurn.toIdx, false)}
+                  </div>
                 </div>
-              </div>
+              )}
+
+              {pageTurn && fromArt && toArt && pageTurn.dir === 'prev' && (
+                <div
+                  key={`turn-prev-${pageTurn.fromIdx}-${pageTurn.toIdx}`}
+                  aria-hidden="true"
+                  className="ayin-book-sheet-prev pointer-events-none absolute inset-y-0 left-0 z-20 hidden w-1/2 rounded-l-2xl md:block"
+                >
+                  {/* Sheet Front: Old Left Page Lifting Off */}
+                  <div
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                    }}
+                    className="absolute inset-0 overflow-hidden rounded-l-2xl"
+                  >
+                    {renderLeftBookPage(fromArt, pageTurn.fromIdx, false)}
+                  </div>
+                  {/* Sheet Back: New Right Page Landing Smoothly */}
+                  <div
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg)',
+                    }}
+                    className="absolute inset-0 overflow-hidden rounded-r-2xl"
+                  >
+                    {renderRightBookPage(toArt, pageTurn.toIdx, false)}
+                  </div>
+                </div>
+              )}
             </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
 
       {/* Footer Nav */}
       <div className="mt-12 flex items-center justify-between border-t border-zinc-200/70 pt-6 text-xs text-zinc-400 dark:border-zinc-800">
