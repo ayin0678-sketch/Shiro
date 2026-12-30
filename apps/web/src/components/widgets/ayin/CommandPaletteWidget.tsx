@@ -136,6 +136,7 @@ export const CommandPaletteWidget = () => {
         '/graph',
         '/tools',
         '/radar',
+        '/focus',
         '/bookmarks',
         '/achievements',
         '/uses',
@@ -281,6 +282,15 @@ export const CommandPaletteWidget = () => {
         keywords: 'radar rss feed indieweb friends 电波 订阅 友链 朋友圈',
         icon: <IconRss className="size-4" />,
         run: () => router.push('/radar'),
+      },
+      {
+        id: 'nav-focus',
+        group: '页面导航',
+        title: '禅意云端自习室（/focus）',
+        subtitle: '大字号专注计时器、氛围背景、白噪音联动与自习任务清单',
+        keywords: 'focus study room pomodoro timer 自习室 专注 番茄钟 心流',
+        icon: <IconTimer className="size-4" />,
+        run: () => router.push('/focus'),
       },
       {
         id: 'nav-achievements',

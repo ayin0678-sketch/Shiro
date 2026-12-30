@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react'
 
-import { IconCopy, IconLink, IconQuote } from './AyinIcons'
+import { IconBookmark, IconCopy, IconLink, IconQuote } from './AyinIcons'
+
+export const CLIPBOOK_STORAGE_KEY = 'ayin-reading-clipbook-v1'
 
 interface SelectionBox {
   text: string
@@ -105,6 +107,29 @@ export const SelectionQuoteWidget = () => {
     )
   }
 
+  const saveToClipbook = () => {
+    const clip = {
+      id: `clip-${Date.now()}`,
+      text: box.text,
+      title: document.title.replace(/\s*[-|].*$/, '') || '站内摘录',
+      url: window.location.pathname,
+      date: new Date().toISOString().slice(0, 10).replace(/-/g, '.'),
+    }
+    try {
+      const prev = JSON.parse(localStorage.getItem(CLIPBOOK_STORAGE_KEY) || '[]')
+      const next = [clip, ...(Array.isArray(prev) ? prev : [])].slice(0, 60)
+      localStorage.setItem(CLIPBOOK_STORAGE_KEY, JSON.stringify(next))
+    } catch {}
+    window.dispatchEvent(new CustomEvent('ayin:clipbook-updated'))
+    window.dispatchEvent(
+      new CustomEvent('ayin:toast', {
+        detail: '已收入个人金句剪报本（按 N 随时翻阅）',
+      }),
+    )
+    setBox(null)
+    window.getSelection()?.removeAllRanges()
+  }
+
   return (
     <div
       style={{ left: `${box.x}px`, top: `${box.y}px` }}
@@ -129,6 +154,15 @@ export const SelectionQuoteWidget = () => {
       >
         <IconLink className="size-3.5" />
         <span>锚点</span>
+      </button>
+      <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-700" />
+      <button
+        type="button"
+        onClick={saveToClipbook}
+        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition hover:bg-accent/12 hover:text-accent"
+      >
+        <IconBookmark className="size-3.5" />
+        <span>剪报</span>
       </button>
       <span className="h-3.5 w-px bg-zinc-200 dark:bg-zinc-700" />
       <button
